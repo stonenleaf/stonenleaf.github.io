@@ -14,9 +14,9 @@
 </head>
 <body>
 <header class="top" id="top">
- <nav aria-label="Main"><a href="#gardens">Gardens</a><a href="#design">Design</a><a href="#yours">Picture your space</a><a href="#services">Services</a></nav>
+ <nav aria-label="Main"><a href="#gardens">Gardens</a><a href="#design">Design</a><a href="#yours">Picture your space</a><a href="#care">Care plan</a><a href="#services">Services</a></nav>
  <a class="logo" href="#" aria-label="stonenleaf LANDSCAPING, back to the top"><img src="img/logo-white.webp" alt=""><img src="img/logo.webp" alt=""></a>
- <a class="r" href="#begin">Begin</a>
+ <a class="r" href="#begin">Begin</a><button type="button" class="r mn" id="mn" aria-haspopup="dialog">Menu</button>
 </header>
 <main>
 <section class="hero" data-t="l">
@@ -48,7 +48,7 @@
  <div class="mh"><h2>Picture<br>your space</h2><p class="lead">Take one photo of any space, indoors or out. See what it could become, three ways to get there, and what each could cost.</p></div>
  <div class="mg">
   <div class="pcol"><div class="ph" id="ph"><img id="phb" src="img/before.webp" alt="The garden before"><canvas id="cv" hidden tabindex="0" role="img" aria-label="The garden in 3D. Drag, or use the arrow keys, to look around."></canvas><div class="wait" id="wait" hidden><span></span></div><p class="tag" id="phn">A sample garden</p>
-   <div class="pb" id="pb" hidden><button type="button" id="bef">Before</button><button type="button" id="eve" aria-pressed="false">Evening</button><button type="button" id="again">Play again</button></div><button type="button" class="dl" id="dl">Download</button></div><button type="button" id="pnow" class="pnow" hidden></button></div>
+   <div class="pb" id="pb" hidden><button type="button" id="bef">Before</button><button type="button" id="again">Play again</button></div><button type="button" class="dl" id="dl">Download</button></div><div class="vw" id="vw1" hidden></div><button type="button" class="mkb" id="mkb" hidden></button><p class="fine mkh" hidden></p><button type="button" id="pnow" class="pnow" hidden></button><div class="quick" id="quick" role="group" aria-label="Add or take away" hidden></div></div>
   <form id="f">
    <div class="two"><label class="btn dark">Add my photo<input type="file" id="file" accept="image/*"></label><button type="button" class="btn" id="sample">Use the sample</button></div>
    <p class="fine" id="priv" hidden>Google makes the picture from your photo. We do not keep your photo.</p>
@@ -61,13 +61,13 @@
    <fieldset class="in pick"><legend>Plants I love</legend><div class="fd"><input type="search" id="qin" placeholder="Find a plant" aria-label="Find a plant" autocomplete="off"><p class="fine" role="status"></p></div><div class="pks" id="room"></div></fieldset>
    <fieldset class="out pick"><legend>Trees and palms I love</legend><div class="fd"><input type="search" id="qout" placeholder="Find a tree or a flower" aria-label="Find a tree or a flower" autocomplete="off"><p class="fine" role="status"></p></div><div class="pks" id="trees"></div></fieldset>
    <fieldset class="out pick"><legend>Flowers and greenery I love</legend><div class="pks" id="love"></div></fieldset>
-   <fieldset class="out"><legend>And add</legend><div class="chips" id="extra"></div></fieldset>
+   <fieldset class="adds" id="extra"><legend>And add</legend><div id="xs"></div><div class="out"><p class="hd">Watering and what stays</p><div class="chips" id="xk"></div></div><p class="fine" id="fitmsg" role="status"></p></fieldset>
    <div class="fl" id="wlf" hidden><label for="wl">Length of the leafy wall</label><output id="wlo" for="wl"></output><input type="range" id="wl" min="1" max="10" step="0.5" value="3"></div>
    <fieldset><legend>Three ways to do it</legend><div class="lv" id="level"></div></fieldset>
    <button class="btn dark wide" id="show">Show me</button><p class="fine" id="msg" role="status"></p>
   </form>
  </div>
- <div class="res" id="res" hidden aria-live="polite"><div><h3 id="rh"></h3><p class="lead" id="rp"></p><a class="go k" id="rw" href="https://wa.me/971504623427">Send this plan on WhatsApp</a> <button type="button" class="go ln2" id="rx" hidden>Download my drawing</button><p class="fine" role="status"></p><p class="fine" id="rf"></p></div><div id="rl"></div></div>
+ <div class="res" id="res" hidden aria-live="polite"><div><h3 id="rh"></h3><p class="lead" id="rp"></p><a class="go k" id="rw" href="https://wa.me/971504623427">Ask for a quote</a> <button type="button" class="go ln2" id="rx" hidden>Download my drawing</button><p class="fine" role="status"></p><a class="go ln2 visit" data-at="res" href="https://wa.me/971504623427">Book a site visit</a><p class="fine" id="rf"></p></div><div id="rl"></div><div id="under" class="under" hidden></div></div>
 </section>
 
 <section class="fill" id="try" data-t="l">
@@ -76,12 +76,29 @@
  <div class="tx">
   <h2>Now you try</h2>
   <div class="two"><label class="btn"><span id="tfl">Use my photo</span><input type="file" id="file2" accept="image/*"></label><button type="button" class="btn" id="tsample">Use the sample</button></div>
-  <p class="fine" id="tmsg" role="status"></p>
+  <div class="vw" id="vw2" hidden></div><button type="button" class="mkb" id="mkb2" hidden></button><p class="fine mkh" hidden></p><p class="fine" id="tmsg" role="status"></p>
   <div class="seg" id="tplace" role="group" aria-label="Where it is"><button data-v="out">Outdoors</button><button data-v="in">Indoors</button></div>
   <div class="seg" id="start" role="group" aria-label="Where you start"><button id="fromBare" aria-pressed="true">Bare plot</button><button id="fromHave" aria-pressed="false">Garden already there</button></div>
   <div class="fd" hidden><input type="search" id="qt" placeholder="Find a plant" aria-label="Find a plant" autocomplete="off"><p class="fine" role="status"></p></div>
   <div id="items"></div>
-  <div class="sum" aria-live="polite"><div class="tot" id="tot"></div><p id="totn"></p><button type="button" class="btn wide" id="tryshow" hidden>Show it on my photo</button><p class="fine" id="tsorry" role="status"></p><details><summary>See every line</summary><div id="lines"></div></details><a class="go" id="tryw" href="https://wa.me/971504623427">Send my list on WhatsApp</a> <button type="button" class="go ln2" id="tryx" hidden>Download my drawing</button><p class="fine" role="status"></p></div>
+  <div class="sum" aria-live="polite"><div class="tot" id="tot"></div><p id="totn"></p><button type="button" class="btn wide" id="tryshow" hidden>Show it on my photo</button><p class="fine" id="tsorry" role="status"></p><details><summary>See every line</summary><div id="lines"></div></details><a class="go" id="tryw" href="https://wa.me/971504623427">Ask for a quote</a> <button type="button" class="go ln2" id="tryx" hidden>Download my drawing</button><p class="fine" role="status"></p><a class="go ln2 visit" data-at="try" href="https://wa.me/971504623427">Book a site visit</a></div>
+ </div>
+</section>
+
+<section class="mine" id="care" data-t="d">
+ <div class="mh"><h2>The<br>care plan</h2><p class="lead">For the garden you already have. Nothing in it changes. Show it to us from every side and see what it costs to look after, by the month or by the year.</p></div>
+ <div class="mg">
+  <div class="pcol"><div class="cph" id="cph"></div><button type="button" class="btn dark wide" id="cread" hidden>Read my photos</button><p class="fine" id="cmsg" role="status"></p><p class="fine" id="cplants"></p><p class="fine" id="cnote" hidden>Google reads the photos for us. We do not keep them.</p></div>
+  <div class="cf">
+   <div class="fl"><label for="csize">Size of my garden</label><output id="csizeo" for="csize"></output><input type="range" id="csize" min="10" max="500" step="10" value="100"></div>
+   <fieldset><legend>What it has</legend><div class="chips" id="chave"></div><ul class="cc" id="ccount"></ul></fieldset>
+   <div class="seg cseg" id="cper" role="group" aria-label="Pay by"><button type="button">By the month</button><button type="button" data-y="1">By the year</button></div>
+   <div aria-live="polite"><div class="tot" id="cprice"></div><p id="cper2"></p></div>
+   <details><summary>See every line</summary><div id="clines"></div></details>
+   <p class="fine">Approximate, with VAT. One visit a week: mowing, pruning, feeding, irrigation checks and pest control. New plants and spare parts are extra. We confirm the price after a visit.</p>
+   <div><a class="go k" id="cw" target="_blank" rel="noopener" href="https://wa.me/971504623427">Ask for this plan</a> <a class="go ln2" id="cv" target="_blank" rel="noopener" href="https://wa.me/971504623427">Book a site visit</a></div>
+   <p class="fine">WhatsApp opens with your message written. Attach your photos there.</p>
+  </div>
  </div>
 </section>
 
@@ -91,13 +108,15 @@
  <div class="hg"><div><h2>From first sketch to last leaf</h2><p class="lead">One company designs your garden, builds it and looks after it. Owned and operated in Dubai.</p><p>We plant what loves the sun: date palms for height, ghaf for shade, frangipani for scent and bougainvillea for colour.</p></div>
  <dl><div><dt>Talk</dt><dd>Show us your space and tell us how you want to live in it. In person, by phone or on WhatsApp.</dd></div><div><dt>Design</dt><dd>See it before we build it, with your garden drawn in 3D.</dd></div><div><dt>Build</dt><dd>Stone, water, light and planting, all the way to a final walkthrough together.</dd></div><div><dt>Care</dt><dd>Pruning, feeding, irrigation checks and pest control, in a yearly plan made for your garden.</dd></div></dl></div></section>
 
-<section class="end" id="begin" data-t="l"><h2>Begin</h2><p class="lead">Send us a photo of your garden. We will take it from there.</p><a class="go" href="https://wa.me/971504623427">Message us on WhatsApp</a>
+<section class="end" id="begin" data-t="l"><h2>Begin</h2><p class="lead">Send us a photo of your garden. We will take it from there.</p><a class="go" href="https://wa.me/971504623427">Message us on WhatsApp</a> <a class="go ln2 visit" data-at="end" href="https://wa.me/971504623427">Book a site visit</a>
  <ul><li>WhatsApp <a href="https://wa.me/971504623427">+971 50 462 3427</a></li><li>Email <a href="mailto:snl@lexzander.com">snl@lexzander.com</a></li><li>Office <a href="tel:+97145687855">+971 4 568 7855</a></li><li>Monday to Friday, 8 am to 6 pm. Saturday, 9 am to 3 pm</li><li>Level 3, Office 5, Bayswater Tower, Business Bay, Dubai</li></ul>
  <img class="s" src="img/s-night.webp" width="1200" height="1500" alt="">
  <p class="cr">Copyright © stonenleaf LANDSCAPING.<br>All rights reserved.</p></section>
 </main>
 <dialog id="dlg" aria-label="Garden details"></dialog>
-<script src="prices.js"></script>
+<dialog id="send" aria-label="Send your design"></dialog>
+<dialog id="menu" aria-label="Menu"><button class="x" aria-label="Close"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m4 4 12 12M16 4 4 16"/></svg></button><nav><a href="#yours">Picture your space</a><a href="#try">Now you try</a><a href="#care">Care plan</a><a href="#gardens">Gardens</a><a href="#design">Design</a><a href="#services">Services</a><a href="#begin">Begin</a></nav></dialog>
+<script src="prices.js"></script><script src="features.js"></script>
 <script src="space3d.js"></script>
-<script src="app.js"></script>
+<script src="app.js"></script><script src="views.js"></script><script src="care.js"></script>
 </body></html>

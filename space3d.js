@@ -95,10 +95,13 @@ window.Space3D = function (canvas, still) {
   canvas.addEventListener('pointerdown', e => { if (t < END) return; px = [e.clientX, e.clientY, ty, tp]; held = 1 });
   addEventListener('pointermove', e => { if (!px) return; ty = cl(px[2] - (e.clientX - px[0]) / canvas.clientWidth * .6, -.18, .18); tp = cl(px[3] + (e.clientY - px[1]) / canvas.clientHeight * .3, -.03, .09); next() });
   ['pointerup', 'pointercancel'].forEach(n => addEventListener(n, () => { if (!px) return; px = null; held = 0; t0 = performance.now() - END * 1000; next() }));
-  return {
+  const api = {
     set(o) { asp = o.after.width / o.after.height; load('after', o.after); load('evening', o.evening || o.after); load('depth', o.depth); load('before', o.before); load('beforeDepth', o.beforeDepth); was.src = o.beforeDepth; mesh(was); will.src = o.depth; mesh(will); { const e = o.evening || o.after, [d, a, n] = behind(o.depth, [o.after, e], willB), [d2, b] = behind(o.beforeDepth, [o.before], wasB); load('depthB', d); load('afterB', a); load('eveningB', n); load('beforeDepthB', d2); load('beforeB', b) } load('sky', skyOf(o.after, o.depth)); load('skyNight', skyOf(o.evening || o.after, o.depth)); on = true },
     play() { t = still ? END : 0; t0 = performance.now(); if (still) t0 -= END * 1000; ty = tp = tb = te = yaw = pit = bf = ev = 0; next(); return new Promise(r => { done = r }) },
-    look(x) { ty = cl(ty + x, -.18, .18); next() }, before(v) { tb = v ? 1 : 0; next() }, evening(v) { te = v ? 1 : 0; next() }, stop() { on = false },
+    look(x) { ty = cl(ty + x, -.18, .18); next() }, before(v) { tb = v ? 1 : 0; next() }, 
+    // the same view at another hour or age: from the picture on screen it fades into o.evening
+    show(o) { api.set(o); t = END; tb = bf = ev = 0; te = 1; if (still) ev = 1; next() }, stop() { on = false },
     at(x) { t = x; t0 = performance.now() - x * 1000; next() }
   };
+  return api;
 };
