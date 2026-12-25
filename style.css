@@ -89,7 +89,7 @@ form[data-place=in] .out,form[data-place=out] .in{display:none}.vh{position:abso
 .wd{position:absolute;left:var(--pad);top:80px;font-weight:800;letter-spacing:-.05em;line-height:1;white-space:nowrap}
 .sto .im{position:absolute;left:50%;top:52%;width:min(122vw,70svh);transform:translate(-50%,-50%);aspect-ratio:4/5}.sto .im img{position:absolute;inset:0;width:100%;transition:opacity .7s,transform 1.1s var(--ease)}
 .sto .b{position:absolute;left:var(--pad);right:var(--pad);bottom:clamp(24px,5vh,54px);display:grid;grid-template-columns:1fr auto;gap:16px;align-items:end}.sto h3{font-size:clamp(28px,3.2vw,52px);margin-bottom:8px}.sto .b p{max-width:25em;line-height:1.32}
-.ar{display:flex;gap:6px}.ar button{width:52px;height:52px;border:1.5px solid;border-radius:50%}.ar svg{width:20px;margin:auto;display:block}
+.ar{display:flex;gap:12px}.ar button{position:relative;width:38px;height:38px;border:1.3px solid;border-radius:50%}.ar button::after{content:"";position:absolute;inset:-6px}.ar svg{width:16px;margin:auto;display:block}
 @media(min-width:900px){.sto .im{left:auto;right:0;transform:translateY(-50%);top:50%;width:min(54vw,82svh)}.wd{top:14svh}.sto .b{right:auto;width:44vw;grid-template-columns:1fr;justify-items:start}}
 /* story */
 .how{background:var(--mist);padding:clamp(80px,12vh,140px) var(--pad)}.how .let{width:100%;max-width:1300px;margin:0 auto clamp(40px,8vh,90px)}.hg{display:grid;grid-template-columns:1fr 1fr;gap:44px clamp(30px,5vw,80px)}@media(max-width:899px){.hg{grid-template-columns:1fr}}.how h2{font-size:clamp(46px,6vw,98px);color:var(--green);margin-bottom:20px}.how .lead{margin-bottom:12px}
