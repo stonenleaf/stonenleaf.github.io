@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>stonenleaf LANDSCAPING</title>
+<meta name="claude:search" content="Interactive brochure for stonenleaf LANDSCAPING, a garden design and build company in Dubai. Scroll a drawing into 3D and a finished garden, fill a plot with plants and see an approximate price, plan a garden from a photo and budget, drag the sun from dawn to night, and browse services. Looks like a fashion lookbook.">
+<meta name="description" content="Gardens designed and built in Dubai.">
+<meta name="theme-color" content="#050505">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top" id="top">
+ <nav aria-label="Main"><a href="#gardens">Gardens</a><a href="#design">Design</a><a href="#yours">Picture your space</a><a href="#services">Services</a></nav>
+ <a class="logo" href="#" aria-label="stonenleaf LANDSCAPING, back to the top"><img src="img/logo-white.webp" alt=""><img src="img/logo.webp" alt=""></a>
+ <a class="r" href="#begin">Begin</a>
+</header>
+<main>
+<section class="hero" data-t="l">
+ <picture><source media="(max-width:899px)" srcset="img/g-dawn.webp"><img src="img/dawn-wide.webp" alt="A villa garden at dawn, with a curving stone path and a stone bench"></picture>
+ <h1><span>Craft Your</span> <span>Paradise</span></h1><div class="hb"><p>Gardens designed and built in Dubai</p><a class="go" href="#yours">Picture your space</a></div>
+</section>
+
+<section class="say" data-t="d"><h2 id="say">Stone, water, leaf and light. We bring them together, and home moves outdoors.</h2></section>
+
+<section class="day" id="day" data-t="l" aria-label="One garden from dawn to night">
+ <img src="img/full-dawn.webp" alt="One garden, from dawn to night" loading="lazy"><img src="img/full.webp" alt="" loading="lazy"><img src="img/full-midday.webp" alt="" loading="lazy"><img src="img/full-dusk.webp" alt="" loading="lazy"><img src="img/full-n.webp" alt="" loading="lazy">
+ <div class="t"><h2 id="dayw">Dawn</h2><p>Drag the sun</p></div>
+ <div class="arc"><input id="sun" type="range" min="0" max="100" value="0" aria-label="Time of day"><svg viewBox="0 0 560 88" aria-hidden="true"><path d="M10 78Q280-52 550 78" fill="none" stroke="#fff" stroke-opacity=".55"/><circle id="orb" r="13" fill="#fff"/></svg></div>
+</section>
+
+<section class="col" id="gardens" data-t="d"><div class="head"><h2>One day,<br>five gardens</h2><p class="lead">Choose a garden to see how it is made.</p></div><div class="rail" id="rail" tabindex="0" aria-label="Five gardens"></div></section>
+
+<section class="see" id="design" data-t="d"><div class="pin">
+ <h2 id="seeh">See it before we build it</h2>
+ <div class="area" id="area"><div class="sheet" id="sheet">
+  <div class="pgs" id="pgs"><img id="tm" src="img/t-model.webp" alt=""><img id="tg" src="img/t-garden.webp" alt=""><img id="td" src="img/t-drawing.webp" alt="One garden, from a pencil drawing to a white 3D model to the finished garden"></div>
+ </div></div>
+ <div class="band" id="band"><div class="bi"><div><h3>Drawing</h3><p>Your garden begins as a line on paper.</p></div><div><h3>3D</h3><p>It stands up, while changes are still easy.</p></div><div><h3>Garden</h3><p>Then we build it, stone by leaf.</p></div></div></div>
+ <p class="hint" id="hint">Drag across the picture</p>
+</div></section>
+
+<section class="mine" id="yours" data-t="d">
+ <div class="mh"><h2>Picture<br>your space</h2><p class="lead">Take one photo of any space, indoors or out. See what it could become, three ways to get there, and what each could cost.</p></div>
+ <div class="mg">
+  <div class="ph" id="ph"><img id="phb" src="img/before.webp" alt="The garden before"><canvas id="cv" hidden tabindex="0" role="img" aria-label="The garden in 3D. Drag, or use the arrow keys, to look around."></canvas><div class="wait" id="wait" hidden><span></span></div><p class="tag" id="phn">A sample garden</p>
+   <div class="pb" id="pb" hidden><button type="button" id="bef" aria-pressed="false">Before</button><button type="button" id="eve" aria-pressed="false">Evening</button><button type="button" id="again">Play again</button></div></div>
+  <form id="f">
+   <div class="two"><label class="btn dark">Add my photo<input type="file" id="file" accept="image/*"></label><button type="button" class="btn" id="sample">Use the sample</button></div>
+   <p class="fine" id="priv" hidden>Google makes the picture from your photo. We do not keep your photo.</p>
+   <fieldset class="seg2"><legend class="vh">Where it is</legend><div class="chips" id="place"></div></fieldset>
+   <div class="fl"><label for="size" id="sizel">Space to work on</label><output id="sizeo" for="size"></output><input type="range" id="size" min="0" max="24" step="1"></div>
+   <fieldset class="out"><legend>Choose a look</legend><div class="looks" id="looks"></div></fieldset>
+   <div class="fl"><label for="bud">My budget</label><output id="budo" for="bud"></output><input type="range" id="bud" min="5000" max="80000" step="1000" value="25000"></div>
+   <fieldset class="in"><legend>Plants I love</legend><div class="pks" id="room"></div></fieldset>
+   <fieldset class="out"><legend>Trees and palms I love</legend><div class="pks" id="trees"></div></fieldset>
+   <fieldset class="out"><legend>Flowers and grasses I love</legend><div class="chips" id="love"></div></fieldset>
+   <fieldset class="out"><legend>And add</legend><div class="chips" id="extra"></div></fieldset>
+   <fieldset><legend>Three ways to do it</legend><div class="lv" id="level"></div></fieldset>
+   <button class="btn dark wide" id="show">Show me</button><p class="fine" id="msg" role="status"></p>
+  </form>
+ </div>
+ <div class="res" id="res" hidden aria-live="polite"><div><h3 id="rh"></h3><p class="lead" id="rp"></p><a class="go k" id="rw" href="https://wa.me/971504623427">Send this plan on WhatsApp</a><p class="fine" id="rf"></p></div><div id="rl"></div></div>
+</section>
+
+<section class="fill" id="try" data-t="l">
+ <div class="st"><div class="in" id="stage" role="img" aria-label="A villa plot that fills with a garden as you add to it"></div>
+  <div class="own" id="own" hidden><div class="bx" id="bx"><label class="add" for="file2">Add a photo<br>of your room</label><img id="tph" alt="Your space today"><canvas id="cv2" hidden tabindex="0" role="img" aria-label="Your space in 3D. Drag, or use the arrow keys, to look around."></canvas><div class="wait" id="twait" hidden><span></span></div><p class="tag" id="ttag"></p><div class="pb" id="tpb" hidden><button type="button" id="tbef" aria-pressed="false">Before</button><button type="button" id="tagain">Play again</button></div></div></div></div>
+ <div class="tx">
+  <h2>Now you try</h2>
+  <div class="two"><label class="btn"><span id="tfl">Use my photo</span><input type="file" id="file2" accept="image/*"></label><button type="button" class="btn" id="tsample">Use the sample</button></div>
+  <p class="fine" id="tmsg" role="status"></p>
+  <div class="seg" id="tplace" role="group" aria-label="Where it is"><button data-v="out">Outdoors</button><button data-v="in">Indoors</button></div>
+  <div class="seg" id="start" role="group" aria-label="Where you start"><button id="fromBare" aria-pressed="true">Bare plot</button><button id="fromHave" aria-pressed="false">Garden already there</button></div>
+  <div id="items"></div>
+  <div class="sum" aria-live="polite"><div class="tot" id="tot"></div><p id="totn"></p><button type="button" class="btn wide" id="tryshow" hidden>Show it on my photo</button><details><summary>See every line</summary><div id="lines"></div></details><a class="go" id="tryw" href="https://wa.me/971504623427">Send my list on WhatsApp</a></div>
+ </div>
+</section>
+
+<section class="sto" id="services" data-t="d" aria-roledescription="carousel" aria-label="Services" tabindex="0"><div class="wd" id="wd" aria-hidden="true"></div><div class="im" id="sim"></div><div class="b"><div aria-live="polite"><h3 id="sh"></h3><p id="sp"></p></div><div class="ar"><button id="pv" aria-label="Previous service"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 4 6 10l6 6"/></svg></button><button id="nx" aria-label="Next service"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m8 4 6 6-6 6"/></svg></button></div></div></section>
+
+<section class="how" data-t="d"><img class="let" src="img/letters.webp" alt="stonenleaf LANDSCAPING, in letters filled with a growing garden" loading="lazy">
+ <div class="hg"><div><h2>From first sketch to last leaf</h2><p class="lead">One company designs your garden, builds it and looks after it. Owned and operated in Dubai.</p><p>We plant what loves the sun: date palms for height, ghaf for shade, frangipani for scent and bougainvillea for colour.</p></div>
+ <dl><div><dt>Talk</dt><dd>Show us your space and tell us how you want to live in it. In person, by phone or on WhatsApp.</dd></div><div><dt>Design</dt><dd>See it before we build it, with your garden drawn in 3D.</dd></div><div><dt>Build</dt><dd>Stone, water, light and planting, all the way to a final walkthrough together.</dd></div><div><dt>Care</dt><dd>Pruning, feeding, irrigation checks and pest control, in a yearly plan made for your garden.</dd></div></dl></div></section>
+
+<section class="end" id="begin" data-t="l"><h2>Begin</h2><p class="lead">Send us a photo of your garden. We will take it from there.</p><a class="go" href="https://wa.me/971504623427">Message us on WhatsApp</a>
+ <ul><li>WhatsApp <a href="https://wa.me/971504623427">+971 50 462 3427</a></li><li>Email <a href="mailto:snl@lexzander.com">snl@lexzander.com</a></li><li>Office <a href="tel:+97145687855">+971 4 568 7855</a></li><li>Monday to Friday, 8 am to 6 pm. Saturday, 9 am to 3 pm</li><li>Level 3, Office 5, Bayswater Tower, Business Bay, Dubai</li></ul>
+ <img class="s" src="img/s-night.webp" width="1200" height="1500" alt=""></section>
+</main>
+<dialog id="dlg" aria-label="Garden details"></dialog>
+<script src="prices.js"></script>
+<script src="space3d.js"></script>
+<script src="app.js"></script>
+</body></html>
