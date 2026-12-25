@@ -171,7 +171,7 @@ legend,.fl label{font-weight:600;font-size:17px;letter-spacing:-.01em}.fl{align-
 /* the visits: three equal boxes, words lined up on the left in the middle of each */
 .bxs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}.bxs button{display:grid;place-items:center;min-height:72px;padding:12px 6px;border:1px solid #0004;transition:background .4s,color .4s}.bxs span{text-align:left;font-size:15px;font-weight:600;line-height:1.3;pointer-events:none}.bxs [aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
 /* the menu: the leaf of the logo, very faint, behind three green lines */
-.top .mn{width:48px;height:48px;padding:0!important;margin-right:-8px}.mn svg{display:block;width:48px;height:48px;fill:none;stroke-linecap:round;stroke-linejoin:round}.lf{stroke:#fff;stroke-width:1.1;opacity:.6}.cs{stroke:#fff;stroke-width:4.2}.ln{stroke:var(--green);stroke-width:2.6}.top.d .lf{stroke:var(--green);opacity:.4}.top.d .cs{opacity:0}
+.top .mn{width:48px;height:48px;padding:0!important;margin-right:-8px}.mn svg{display:block;width:48px;height:48px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;transition:stroke .4s}.top.d .mn:not(.w) svg{stroke:var(--green)}
 /* boxes of one group are all one size */
 #xs .chips:not(.duo),#xk,#chave{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));grid-auto-rows:1fr;gap:8px}#xs .chips:not(.duo) label,#xk label,#chave label{display:grid;min-width:0}#xs .chips:not(.duo) label>span,#xk span,#chave span{display:flex;flex-direction:column;justify-content:center;min-width:0}.quick button{width:188px}.pb button{min-width:108px}
 /* waiting: words, a number that climbs and a line with light running along it */
