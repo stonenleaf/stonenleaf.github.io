@@ -140,3 +140,4 @@ legend,.fl label{font-weight:600;font-size:17px;letter-spacing:-.01em}.fl{align-
 .bi button{align-self:stretch}.lv{grid-auto-rows:1fr}.lv label,.lv span{height:100%}.lv span{align-content:start}
 .dl{position:absolute;right:12px;bottom:12px;background:#fff;color:var(--ink);padding:10px 20px;min-height:44px;font-weight:600;font-size:15px;box-shadow:0 2px 14px #0002}.pb[hidden]+.dl{display:none}
 #tryw,#tryx,#rw,#rx{margin:16px 10px 0 0}
+.sto[style*="131, 160, 128"] .b{text-shadow:0 1px 10px #1f331e8c,0 0 2px #1f331e59}.sto[style*="131, 160, 128"] .b p{font-weight:600}
