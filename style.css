@@ -226,6 +226,7 @@ legend,.fl label{font-weight:600;font-size:17px;letter-spacing:-.01em}.fl{align-
 .bi button{display:flex;flex-direction:column;justify-content:flex-start}
 /* the white copy of the words, seen only on the rock */
 .lit{position:absolute;overflow:hidden;pointer-events:none;color:#fff;-webkit-mask:var(--m) 0 0/100% auto no-repeat;mask:var(--m) 0 0/100% auto no-repeat}.lit[hidden]{display:none}.lit>div{position:absolute}.lit h3,.lit p{white-space:inherit}.lit p{max-width:25em;line-height:1.32}
-/* the title stands on two lines, as large as "One day, five gardens" and on the same left edge */
-.see h2{left:var(--pad);transform:none;top:max(4.5svh,28px);font-size:clamp(50px,8.6vw,140px);letter-spacing:-.045em}
-.area::after{height:27%}@media(min-width:900px),(min-aspect-ratio:4/5){.area::after{height:calc(max(4.5svh,28px) + min(8.6vw,140px)*2.5)}}
+/* the title stands on two lines, as large as "One day, five gardens" and on the same left edge, clear of the top bar */
+.see h2{left:var(--pad);transform:none;top:var(--ht);font-size:var(--hf);letter-spacing:-.045em}.pin{--ht:max(8svh,74px);--hf:clamp(50px,8.6vw,140px)}
+.area::after,.area.ready::after{height:calc(var(--ht) + var(--hf)*2.9);background:linear-gradient(#fafaf8b3 30%,#fafaf866 65%,#fafaf800)}
+@media(min-width:900px){.area::after,.area.ready::after{background:radial-gradient(ellipse 60vw 100% at 14% 40%,#fafaf8d1 30%,#fafaf88a 60%,#fafaf800),linear-gradient(#fafaf899,#fafaf800);-webkit-mask:linear-gradient(#000 58%,#0000);mask:linear-gradient(#000 58%,#0000)}}
