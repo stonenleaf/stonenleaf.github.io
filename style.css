@@ -224,3 +224,8 @@ legend,.fl label{font-weight:600;font-size:17px;letter-spacing:-.01em}.fl{align-
 /* the menu fades in where it stands, so the page never shows above it; the shadow covers any sliver a phone leaves while its address bar moves */
 #menu{inset:0;margin:0;width:100%;height:100%;min-height:100dvh;box-shadow:0 0 0 60px #050505c4}#menu[open]{animation-name:appear}@keyframes appear{from{opacity:0}}
 .bi button{display:flex;flex-direction:column;justify-content:flex-start}
+/* the white copy of the words, seen only on the rock */
+.lit{position:absolute;overflow:hidden;pointer-events:none;color:#fff;-webkit-mask:var(--m) 0 0/100% auto no-repeat;mask:var(--m) 0 0/100% auto no-repeat}.lit[hidden]{display:none}.lit>div{position:absolute}.lit h3,.lit p{white-space:inherit}.lit p{max-width:25em;line-height:1.32}
+/* the title stands on two lines, as large as "One day, five gardens" and on the same left edge */
+.see h2{left:var(--pad);transform:none;top:max(4.5svh,28px);font-size:clamp(50px,8.6vw,140px);letter-spacing:-.045em}
+.area::after{height:27%}@media(min-width:900px),(min-aspect-ratio:4/5){.area::after{height:calc(max(4.5svh,28px) + min(8.6vw,140px)*2.5)}}

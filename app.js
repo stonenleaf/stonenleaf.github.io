@@ -500,7 +500,7 @@ async function sendDrawing(b, d, say = b.nextElementSibling, host) {
   const was = b.textContent, kind = d.set.full && !d.set.jobs?.night ? 'again' : 'file', end = host ? waiting(host, kind) : waiting(say, kind, true); b.disabled = true; b.textContent = 'Drawing it up'; if (d.set.full && !d.set.jobs?.night) say.textContent = 'We add your pictures from dawn to night. About a minute.';
   try {
     const views = await hoursFor(d);
-    if (!window.exportDrawing) await new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js?v=27'; s.onload = y; s.onerror = n; document.head.append(s) });
+    if (!window.exportDrawing) await new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js?v=28'; s.onload = y; s.onerror = n; document.head.append(s) });
     const Q = quote(d.cart), file = await exportDrawing({ set: d.set, views: views.map(([t, p]) => [t, p.after]), title: d.place === 'in' ? 'Room layout' : 'Garden layout', facts: `${d.sample ? 'Sample garden' : 'From the visitor’s photo'}, about ${d.size} m². ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`, lines: [...grouped(Q, l => [[nameOf(l), l.id === 'setup' || !N[l.id][1] ? '' : amount(l.id, l.q), aed(l.sum)]], t => [[t]], (h, l) => [...h, ...l]).flat(), [`VAT, ${PRICES.vat}%`, '', aed(Q.vat)]], total: aed(Q.total),
       data: { format: 'stonenleaf-design-1', made: new Date().toISOString(), place: d.place === 'in' ? 'indoors' : 'outdoors', square_metres: d.size, currency: 'AED', items: Q.lines.map(l => ({ id: l.id, name: nameOf(l), group: KINDS[kindOf(l.id)], quantity: l.q, unit: N[l.id]?.[1] || 'job', price: l.unit, sum: l.sum })), net: Q.net, vat: Q.vat, total: Q.total, keep_clear: JSON.parse(d.marks || '[]'), layout: d.set.plan || null } });
     const f = new File([file], 'stonenleaf-drawing.pdf', { type: 'application/pdf' });
@@ -640,10 +640,20 @@ const S = [['Shape', 'shape', '#BDCBBA', '#0B8E36', '#050505', 'Stone first, the
 const sim = $('#sim'), sto = $('#services'), wd = $('#wd'); let si = 0, sx = null;
 sim.innerHTML = S.map(s => `<img src="img/s-${s[1]}.webp" alt="" loading="lazy">`).join('');
 function fitWord() { wd.style.fontSize = '100px'; const room = (innerWidth >= 900 ? innerWidth * .5 : innerWidth - 2 * wd.offsetLeft); wd.style.fontSize = Math.min(100 * room / wd.scrollWidth, innerHeight * (innerWidth >= 900 ? .34 : .2)) + 'px' }
+// dark words turn white exactly where they cross the rock: a white copy, cut to the shape of the stone
+const lit = $('#lit');
+function light() {
+  const s = S[si], on = s[4] !== '#fff'; lit.hidden = !on; if (!on) return;
+  const o = sto.getBoundingClientRect(), i = sim.getBoundingClientRect(), t = $('#sh').parentNode.getBoundingClientRect(), box = lit.firstElementChild;
+  lit.style.cssText = `left:${i.left - o.left}px;top:${i.top - o.top}px;width:${i.width}px;height:${i.height}px;--m:url(${new URL(`img/s-${s[1]}.webp`, document.baseURI)})`;
+  box.style.cssText = `left:${t.left - i.left}px;top:${t.top - i.top}px;width:${t.width}px`; box.children[0].textContent = s[5]; box.children[1].textContent = s[6];
+}
+for (const e of [$('#sh').parentNode, sim, sto]) new ResizeObserver(light).observe(e);
+new IntersectionObserver(light).observe(sto); document.fonts.ready.then(light);
 function stone(n) {
   const d = n >= si ? 1 : -1; si = (n + S.length) % S.length; const s = S[si]; sto.style.background = s[2]; sto.style.color = s[4]; sto.dataset.t = s[4] === '#fff' ? 'l' : 'd'; wd.style.color = s[3]; wd.textContent = s[0]; fitWord();
   if (!still) wd.animate([{ transform: `translateX(${d * 18}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 900, easing: 'cubic-bezier(.2,.7,.1,1)' });
-  $('#sh').textContent = s[5]; $('#sp').textContent = s[6]; [...sim.children].forEach((m, i) => { const a = i === si; m.style.opacity = a ? 1 : 0; m.style.transform = a ? 'none' : `translateX(${i < si ? -14 : 14}%) scale(.92)` }); frame();
+  $('#sh').textContent = s[5]; $('#sp').textContent = s[6]; [...sim.children].forEach((m, i) => { const a = i === si; m.style.opacity = a ? 1 : 0; m.style.transform = a ? 'none' : `translateX(${i < si ? -14 : 14}%) scale(.92)` }); light(); if (!still && !lit.hidden) lit.animate([{ opacity: 0 }, { opacity: 0, offset: .45 }, { opacity: 1 }], { duration: 1100 }); frame();
 }
 $('#nx').onclick = () => stone(si + 1); $('#pv').onclick = () => stone(si - 1);
 sto.addEventListener('pointerdown', e => { if (!e.target.closest('button')) sx = e.clientX }); addEventListener('pointerup', e => { if (sx !== null && Math.abs(e.clientX - sx) > 45) stone(si + (e.clientX < sx ? 1 : -1)); sx = null });
