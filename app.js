@@ -16,14 +16,17 @@ const N = {
 };
 // Trees come first in every list, then the plants for a room and their pots. Names and sizes sit beside the prices.
 const nameSize = t => `${t[0]}, ${t[1]}`;
+N['green-wall'] = ['Leafy wall, planted', 'm²', 'leafy wall'];
 for (const k in TREES) N[k] = [nameSize(TREES[k]), 'each', TREES[k][0]];
+for (const k in FLOWERS) N[k] = [nameSize(FLOWERS[k]), 'each', (FLOWERS[k][1].startsWith('box') ? 'box of ' : '') + FLOWERS[k][0]];
 for (const k in ROOM) N[k] = [nameSize(ROOM[k]), 'each', ROOM[k][0]];
 for (const k in POTS) N[k] = [POTS[k], 'each', 'Pots'];
 const isIn = k => k in ROOM || k in POTS;
 const AREAS = ['porcelain-paving', 'natural-lawn', 'planting-bed-soil'];
+const PLACE = {}; Object.keys(N).forEach((id, i) => { PLACE[id] = i }); // the order of the lines in a list
 function quote(cart) {
   const lines = [];
-  for (const id in N) {
+  for (const id of Object.keys(cart).concat(cart['drip-irrigation'] > 0 ? 'drip-fixed' : []).sort((a, b) => PLACE[a] - PLACE[b])) {
     const q = cart[id] || 0;
     if (id === 'drip-fixed') { if (cart['drip-irrigation'] > 0) lines.push({ id, q: 1, unit: PRICES[id], sum: PRICES[id] }); continue }
     if (q > 0) lines.push({ id, q, unit: PRICES[id], sum: q * PRICES[id] });
@@ -49,18 +52,33 @@ const words = [...say.children];
 /* ---------- dawn to night ---------- */
 const TIMES = ['Dawn', 'Morning', 'Midday', 'Dusk', 'Night'], skies = document.querySelectorAll('.day>img');
 const sun = $('#sun'), orb = $('#orb'), day = $('#day');
-let auto = 1, grab = null;
+let toured = still, grab = null, at = 0, want = 0, gliding = 0;
 function setDay(v) {
   v = cl(v, 0, 100); sun.value = v; const t = v / 100;
   orb.setAttribute('cx', (1 - t) ** 2 * 10 + 2 * (1 - t) * t * 280 + t * t * 550); orb.setAttribute('cy', (1 - t) ** 2 * 78 - 2 * (1 - t) * t * 52 + t * t * 78);
   const at = t * (TIMES.length - 1); skies.forEach((s, i) => s.style.opacity = i ? sm(i - .85, i - .15, at) : 1);
   const n = TIMES[Math.round(at)];
+  $('#orbh').setAttribute('cx', orb.getAttribute('cx')); $('#orbh').setAttribute('cy', orb.getAttribute('cy')); [...$('#hrs').children].forEach(b => b.classList.toggle('on', b.textContent === n));
   if ($('#dayw').textContent !== n) $('#dayw').textContent = n; sun.setAttribute('aria-valuetext', n);
 }
-sun.oninput = () => { auto = 0; setDay(+sun.value) };
-day.addEventListener('pointerdown', e => { if (e.target !== sun) { auto = 0; grab = [e.clientX, +sun.value] } });
-addEventListener('pointermove', e => { if (grab) setDay(grab[1] + (e.clientX - grab[0]) / innerWidth * 120) });
-['pointerup', 'pointercancel'].forEach(n => addEventListener(n, () => grab = null));
+// the light never jumps: it travels slowly to where it is sent, and settles on one of the five hours
+function glide(slow = 700) {
+  if (still) return setDay(at = want); cancelAnimationFrame(gliding); let then = performance.now();
+  const step = now => { const d = Math.min(50, now - then); then = now; at += (want - at) * (1 - Math.exp(-d / slow)); if (Math.abs(want - at) < .15) { at = want; setDay(at); return } setDay(at); gliding = requestAnimationFrame(step) };
+  gliding = requestAnimationFrame(step);
+}
+const hourAt = v => Math.round(v / 25) * 25, sendTo = v => { toured = true; want = v; glide() };
+// the first time it comes into view, one day passes by itself, from dawn to dusk
+function tour() {
+  if (toured) return; toured = true; const from = performance.now(), run = now => { if (grab !== null || want) return; const t = cl((now - from) / 9000); setDay(at = 75 * (t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2)); if (t < 1) gliding = requestAnimationFrame(run); else want = at }; gliding = requestAnimationFrame(run);
+}
+$('#hrs').innerHTML = TIMES.map((t, i) => `<button type="button" data-v="${i * 25}">${t}</button>`).join('');
+$('#hrs').onclick = e => { if (e.target.dataset.v) { cancelAnimationFrame(gliding); sendTo(+e.target.dataset.v) } };
+sun.oninput = () => { const v = +sun.value; cancelAnimationFrame(gliding); sendTo(v) };
+// only the sun itself can be dragged
+$('#orbh').addEventListener('pointerdown', e => { cancelAnimationFrame(gliding); toured = true; want = at; grab = e.clientX - $('.arc').getBoundingClientRect().left - at / 100 * $('.arc').offsetWidth; e.preventDefault() });
+addEventListener('pointermove', e => { if (grab === null) return; const r = $('.arc').getBoundingClientRect(); want = cl((e.clientX - r.left - grab) / r.width * 100, 0, 100); glide(380) });
+['pointerup', 'pointercancel'].forEach(n => addEventListener(n, () => { if (grab !== null) { grab = null; want = hourAt(want); glide() } }));
 
 /* ---------- five gardens ---------- */
 const G = [
@@ -108,6 +126,11 @@ function scene(p) {
   const k = p < .19 ? 0 : p < .62 ? 1 : 2; bandCols.forEach((c, i) => c.classList.toggle('on', p > .8 || i === k));
   const ready = p > .93; area.classList.toggle('ready', ready); $('#hint').classList.toggle('on', ready && !area.dataset.used);
 }
+// it plays once by itself when it comes into view; Drawing, 3D and Garden can then be chosen
+let showing = 0, seen = false;
+const travel = (to, ms, me) => new Promise(done => { if (still) { scene(1); return done(true) } const from = seeP, t0 = performance.now(), run = now => { if (me !== showing) return done(false); const t = cl((now - t0) / ms); scene(from + (to - from) * (t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2)); t < 1 ? requestAnimationFrame(run) : done(true) }; requestAnimationFrame(run) });
+async function showIt() { const me = ++showing; for (const [to, ms, rest] of [[.17, 1900, 350], [.6, 3800, 600], [.77, 1900, 1100], [1, 1700, 0]]) { if (!await travel(to, ms, me)) return; await new Promise(r => setTimeout(r, rest)); if (me !== showing) return } }
+bandCols.forEach((c, i) => c.onclick = () => { seen = true; travel([.17, .61, .77][i], 700 + 2600 * Math.abs([.17, .61, .77][i] - seeP), ++showing) });
 function pullTo(x) {
   const r = sheet.getBoundingClientRect(), v = cl((x - r.left) / r.width, .02, .98); area.dataset.used = 1;
   if (pull === 'a') { cutA = v; cutB = Math.max(cutB, v + .04) } else { cutB = v; cutA = Math.min(cutA, v - .04) } scene(seeP);
@@ -121,26 +144,43 @@ const store = { get() { try { return JSON.parse(localStorage.snl || '{}') } catc
 const visitor = () => { let id = store.get().id; if (!id) store.set({ id: id = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('') }); return id };
 $('#priv').hidden = !PICTURE_SERVICE;
 const LOOKS = {
-  Oasis: { trees: ['date-palm'], shrubs: ['bougainvillea', 'fountain-grass'], part: { 'natural-lawn': .5, 'porcelain-paving': .14, 'planting-bed-soil': .2 } },
-  Bloom: { trees: ['frangipani'], shrubs: ['bougainvillea', 'hibiscus'], part: { 'natural-lawn': .3, 'porcelain-paving': .14, 'planting-bed-soil': .36 } },
+  Oasis: { trees: ['date-palm'], shrubs: ['bougainvillea', 'out-ixora-red', 'hibiscus', 'fountain-grass'], part: { 'natural-lawn': .5, 'porcelain-paving': .14, 'planting-bed-soil': .2 } },
+  Bloom: { trees: ['frangipani'], shrubs: ['bougainvillea', 'hibiscus', 'out-ixora-yellow', 'out-plumbago-sky-blue', 'out-lantana-pink-and-orange', 'out-vincas'], part: { 'natural-lawn': .3, 'porcelain-paving': .14, 'planting-bed-soil': .36 } },
   Courtyard: { trees: ['frangipani'], shrubs: ['arabian-jasmine-mogra', 'fountain-grass'], part: { 'porcelain-paving': .55, 'planting-bed-soil': .22, 'natural-lawn': 0 } },
   Desert: { trees: ['ghaf'], shrubs: ['desert-rose', 'fountain-grass'], part: { 'porcelain-paving': .3, 'planting-bed-soil': .34, 'natural-lawn': 0 } }
 };
-const LOVE = { 'bougainvillea': 'Bougainvillea', 'hibiscus': 'Hibiscus', 'arabian-jasmine-mogra': 'Jasmine', 'fountain-grass': 'Grasses', 'desert-rose': 'Desert rose' };
-const EXTRA = { water: 'A water feature', lights: 'Evening lights', drip: 'Drip irrigation', keepLawn: 'Keep my lawn', keepPaving: 'Keep my paving' };
-const chip = (type, name, v, t, on) => `<label><input type="${type}" name="${name}" value="${v}"${on ? ' checked' : ''}><span>${t}</span></label>`;
-const was = { place: 'out', look: 'Oasis', size: 60, love: ['date-palm', 'bougainvillea'], room: [], extra: ['lights', 'drip'], budget: 25000, level: 2, ...store.get().form };
-const LEVELS = [['Light touch', .4], ['Fuller', .7], ['Complete', 1]], groups = (all, name, on) => { const by = {}; for (const k in all) (by[all[k][2]] ||= []).push(k); return Object.entries(by).map(([g, l], i) => `<details class="pk"${i === 0 || l.some(k => on.includes(k)) ? ' open' : ''}><summary>${g}</summary><div class="chips">${l.map(k => chip('checkbox', name, k, all[k][0], on.includes(k))).join('')}</div></details>`).join('') };
+const EXTRA = { water: 'A water feature', wall: 'A leafy wall', lights: 'Evening lights', drip: 'Drip irrigation', keepLawn: 'Keep my lawn', keepPaving: 'Keep my paving' };
+const chip = (type, name, v, t, on, extra) => `<label${extra ? ' class="xtra"' : ''}><input type="${type}" name="${name}" value="${v}"${on ? ' checked' : ''}><span>${t}</span></label>`;
+const was = { how: 'auto', dress: 'room', wall: 3, place: 'out', look: 'Oasis', size: 60, love: ['date-palm', 'bougainvillea'], room: [], extra: ['lights', 'drip'], budget: 25000, level: 2, ...store.get().form };
+// a long group shows its first few plants, then all of them on a tap
+const more = (n, few) => n > few ? `<button type="button" class="more">Show all ${n}</button>` : '';
+addEventListener('click', e => { if (e.target.className === 'more') e.target.parentNode.dataset.all = 1 });
+const LEVELS = [['Light touch', .4], ['Fuller', .7], ['Complete', 1]], groups = (all, name, on) => { const by = {}; for (const k in all) (by[all[k][2]] ||= []).push(k); return Object.entries(by).map(([g, l], i) => `<details class="pk"${l.some(k => on.includes(k)) ? ' open' : ''}><summary>${g}<i>${l.length}</i></summary><div class="chips">${l.map((k, i) => chip('checkbox', name, k, all[k][0], on.includes(k), i > 8 && !on.includes(k))).join('')}${more(l.length, 9)}</div></details>`).join('') };
 $('#looks').innerHTML = Object.keys(LOOKS).map(k => `<label><input type="radio" name="look" value="${k}"${k === was.look ? ' checked' : ''}><span><img src="img/k-${k.toLowerCase()}.webp" alt="">${k}</span></label>`).join('');
 $('#place').innerHTML = [['out', 'Outdoors'], ['in', 'Indoors']].map(([v, t]) => chip('radio', 'place', v, t, v === was.place)).join('');
 $('#room').innerHTML = groups(ROOM, 'room', was.room);
 $('#trees').innerHTML = groups(TREES, 'love', was.love);
-$('#love').innerHTML = Object.entries(LOVE).map(([k, t]) => chip('checkbox', 'love', k, t, was.love.includes(k))).join('');
+$('#love').innerHTML = groups(FLOWERS, 'love', was.love);
+$('#how').innerHTML = [['auto', 'Suggested design'], ['own', 'I will choose']].map(([v, t]) => chip('radio', 'how', v, t, v === was.how)).join('');
+$('#dress').innerHTML = [['room', 'The whole room'], ['wall', 'One leafy wall']].map(([v, t]) => chip('radio', 'dress', v, t, v === was.dress)).join('');
 $('#extra').innerHTML = Object.entries(EXTRA).map(([k, t]) => chip('checkbox', 'extra', k, t, was.extra.includes(k))).join('');
+// finds a plant by name in a long list, and opens only the groups that hold it
+function finder(input, box, item, group) {
+  input.oninput = () => {
+    const q = input.value.trim().toLowerCase(); let any = 0;
+    box().forEach(b => b.toggleAttribute('data-find', !!q)); box().forEach(b => b.querySelectorAll(group).forEach(g => {
+      let n = 0; g.querySelectorAll(item).forEach(l => { const ok = !q || l.textContent.toLowerCase().includes(q); l.hidden = !ok; n += ok }); g.hidden = !n; any += n;
+      if (g.tagName === 'DETAILS') g.open = q ? n > 0 : !!g.querySelector(':checked'); else g.classList.toggle('found', !!q && n > 0)
+    }));
+    input.nextElementSibling.textContent = any ? '' : 'Not in our list. Tell us on WhatsApp and we will look for it.';
+  }
+}
+finder($('#qin'), () => [$('#room')], 'label', 'details'); finder($('#qout'), () => [$('#trees'), $('#love')], 'label', 'details');
 let trying = null; // redraws "Now you try" when the photo or the place changes
-const f = $('#f'), bud = $('#bud'); size = $('#size');
+const f = $('#f'), bud = $('#bud'), wl = $('#wl'); size = $('#size');
 // The space slider is fine for small rooms and quick for large gardens.
-const SIZES = [2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 20, 25, 30, 35, 40, 50, 60, 70, 80, 100, 120, 150, 200, 250, 300], BUDGETS = { out: [2000, 80000, 1000], in: [250, 10000, 250] };
+const SIZES = [2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 20, 25, 30, 35, 40, 50, 60, 70, 80, 100, 120, 150, 200, 250, 300], BUDGETS = { out: [2000, 80000, 1000], in: [250, 25000, 250] };
+let hint = null; // what the service suggests for this photo: a look, plants, and how long the main wall is
 // Asks the service whether the photo is indoors or out and about how big the space is. The visitor can always change it.
 async function readSpace() {
   const me = run; tag('Reading your space'); $('#wait').hidden = false; $('#tmsg').textContent = 'Reading your space'; let d = null;
@@ -149,17 +189,23 @@ async function readSpace() {
   if (me === run) $('#tmsg').textContent = '';
   if (me !== run) return; $('#wait').hidden = true; tag('Your space today'); if (!d) return;
   if (d.place !== place()) { $(`[name=place][value=${d.place}]`).checked = true; setPlace(d.place) }
-  size.value = nearest(d.size); for (const [v, on] of [['keepLawn', d.lawn], ['keepPaving', d.paving]]) $(`[name=extra][value=${v}]`).checked = !!on;
-  fresh(); $('#msg').textContent = `It looks ${d.place === 'in' ? 'indoors' : 'outdoors'}, with about ${SIZES[size.value]} m² to work on. That is our best guess from one photo, so change it if you know better.`; $('#tmsg').textContent = `It looks ${d.place === 'in' ? 'indoors' : 'outdoors'}, with about ${SIZES[size.value]} m² to work on.`;
+  hint = d; if (d.wall) wl.value = d.wall; size.value = nearest(d.size); for (const [v, on] of [['keepLawn', d.lawn], ['keepPaving', d.paving]]) $(`[name=extra][value=${v}]`).checked = !!on;
+  fresh(); $('#msg').textContent = `It looks ${d.place === 'in' ? 'indoors' : 'outdoors'}, with about ${SIZES[size.value]} m² to work on. That is our best guess from one photo, so change it if you know better.${read().own.how === 'auto' ? ' We picked plants to suit it.' : ''}`; $('#tmsg').textContent = `It looks ${d.place === 'in' ? 'indoors' : 'outdoors'}, with about ${SIZES[size.value]} m² to work on.`;
 }
 const nearest = n => SIZES.reduce((b, s, i) => Math.abs(s - n) < Math.abs(SIZES[b] - n) ? i : b, 0);
 size.max = SIZES.length - 1; size.value = nearest(was.size);
 const place = () => new FormData(f).get('place') || 'out';
 function setPlace(p, keep) {
-  f.dataset.place = p; [bud.min, bud.max, bud.step] = BUDGETS[p]; bud.value = keep || (p === 'in' ? 2000 : 25000); $('#sizel').textContent = p === 'in' ? 'Size of the room' : 'Space to work on';
+  f.dataset.place = p; [bud.min, bud.max, bud.step] = BUDGETS[p]; bud.value = keep || (p === 'in' ? 3000 : 25000); $('#sizel').textContent = p === 'in' ? 'Size of the room' : 'Space to work on';
 }
-setPlace(place(), was.budget);
-const read = () => { const d = new FormData(f); return { place: place(), look: d.get('look'), size: SIZES[size.value], love: d.getAll('love'), room: d.getAll('room'), extra: d.getAll('extra'), budget: +bud.value, level: +(d.get('level') ?? was.level) } };
+setPlace(place(), was.budget); wl.value = was.wall;
+const WALL = { in: 2.4, out: 2 }, wallArea = o => Math.max(1, Math.round(o.wall * WALL[o.place]));
+const read = () => {
+  const d = new FormData(f), p = place(), auto = d.get('how') !== 'own', h = auto && hint?.place === p ? hint : null, extra = d.getAll('extra');
+  const own = { how: auto ? 'auto' : 'own', dress: d.get('dress'), wall: +wl.value, look: d.get('look'), love: d.getAll('love'), room: d.getAll('room') };
+  const wants = p === 'in' ? own.dress === 'wall' : extra.includes('wall'); f.dataset.how = own.how; $('#wlf').hidden = !wants;
+  return { place: p, look: auto ? h?.look || 'Oasis' : own.look, size: SIZES[size.value], love: auto ? [...(h?.trees || []), ...(h?.flowers || [])] : own.love, room: auto ? h?.room || [] : own.room, wall: wants ? own.wall : 0, extra, budget: +bud.value, level: +(d.get('level') ?? was.level), own };
+};
 
 // Three ways to do the same space: part of the way, further, and everything that fits the budget.
 function options(o) { const all = plan(o), top = Math.min(o.budget, quote(all.cart).total); return LEVELS.map(([, k]) => k === 1 ? all : plan({ ...o, budget: Math.round(top * k) })) }
@@ -168,29 +214,37 @@ function plan(o) {
   if (o.place === 'in') return planRoom(o);
   const L = LOOKS[o.look], cart = {}, x = k => o.extra.includes(k), missed = [];
   const add = more => { const next = { ...cart }; for (const k in more) next[k] = (next[k] || 0) + more[k]; if (quote(next).total > o.budget) return false; Object.assign(cart, next); return true };
-  const trees = o.love.filter(k => k in TREES), shrubs = o.love.filter(k => k in LOVE);
+  const trees = o.love.filter(k => k in TREES), shrubs = o.love.filter(k => k in FLOWERS), box = k => FLOWERS[k][1].startsWith('box');
   const T = trees.length ? trees : L.trees, S = shrubs.length ? shrubs : L.shrubs, drip = x('drip');
   if (x('water') && !add({ 'water-feature': 1 })) missed.push('water-feature');
   T.forEach(k => { if (!add({ [k]: 1 }) && trees.includes(k)) missed.push(k) });
-  const goal = { ...L.part }; if (x('keepLawn')) goal['natural-lawn'] = 0; if (x('keepPaving')) goal['porcelain-paving'] = 0;
-  const max = k => Math.round((goal[k] || 0) * o.size), bed = n => { const m = { 'planting-bed-soil': n, ...(drip ? { 'drip-irrigation': n } : {}) }; for (let i = 0; i < n * 2; i++) { const s = S[(((cart['planting-bed-soil'] || 0) * 2) + i) % S.length]; m[s] = (m[s] || 0) + 1 } return m };
-  let go = true, wantsLight = x('lights') ? Math.max(4, Math.round(o.size / 10)) : 0; const maxTrees = Math.max(T.length, Math.round(o.size / 25));
+  if (o.wall) { let n = 0; while (n < wallArea(o) && quote({ ...cart, 'green-wall': n + 1 }).total <= Math.max(o.budget * .5, 2500) && add({ 'green-wall': 1 })) n++; if (!n) missed.push('green-wall') }
+  // a suggested design is planted more generously, as far as the budget goes
+  const rich = o.own?.how === 'auto', per = rich ? 3 : 2, goal = { ...L.part }; if (rich) goal['planting-bed-soil'] += .12; if (x('keepLawn')) goal['natural-lawn'] = 0; if (x('keepPaving')) goal['porcelain-paving'] = 0;
+  const max = k => Math.round((goal[k] || 0) * o.size), bed = n => { const m = { 'planting-bed-soil': n, ...(drip ? { 'drip-irrigation': n } : {}) }; next = turn; for (let i = 0; i < n * per;) { const s = S[next++ % S.length]; m[s] = (m[s] || 0) + 1; i += box(s) ? per : 1 } return m };
+  let turn = 0, next = 0; // plants take turns, two or three to a square metre; a box of young flowers fills a square metre
+  let go = true, wantsLight = x('lights') ? Math.max(4, Math.round(o.size / (rich ? 7 : 10))) : 0; const maxTrees = Math.max(T.length, Math.round(o.size / (rich ? 15 : 25)));
   while (go) {
     go = false; const b = cart['planting-bed-soil'] || 0;
-    if (b < max('planting-bed-soil')) go = add(bed(Math.min(2, max('planting-bed-soil') - b))) || go;
+    if (b < max('planting-bed-soil')) { if (add(bed(Math.min(2, max('planting-bed-soil') - b)))) { go = true; turn = next } }
     if ((cart['garden-light'] || 0) < wantsLight) go = add({ 'garden-light': 1 }) || go;
     for (const k of ['natural-lawn', 'porcelain-paving']) { const h = cart[k] || 0; if (h < max(k)) go = add({ [k]: Math.min(k === 'natural-lawn' ? 4 : 2, max(k) - h) }) || go }
     const n = T.reduce((s, k) => s + (cart[k] || 0), 0);
     if (n < maxTrees && b > max('planting-bed-soil') * .5) go = add({ [T[n % T.length]]: 1 }) || go;
   }
   if (drip && !cart['drip-irrigation']) missed.push('drip-irrigation'); if (wantsLight && !cart['garden-light']) missed.push('garden-light');
-  shrubs.forEach(k => cart[k] || missed.push(k));
+  shrubs.forEach(k => cart[k] || cart['planting-bed-soil'] && add({ [k]: 1 }) || missed.push(k));
   return { cart, missed };
 }
+// Fills a room in groups: a tall plant, a leafy one beside it, a low one in front. Only a few tall ones, so it never looks scattered.
 function planRoom(o) {
-  const cart = {}, missed = [], pick = (o.room.length ? o.room : ['areca-palm', 'peace-lily', 'snake-plant', 'orchid']), max = cl(Math.round(o.size * .5), 2, 24); let n = 0;
-  const add = k => { const pot = ROOM[k][3], next = { ...cart, [k]: (cart[k] || 0) + 1 }; if (pot) next[pot] = (next[pot] || 0) + 1; if (quote(next).total > o.budget) return false; Object.assign(cart, next); n++; return true };
-  let go = pick.length > 0; while (go && n < max) { go = false; for (const k of pick) if (n < max) go = add(k) || go }
+  const cart = {}, missed = [], tall = k => ROOM[k][2] === 'Tall plants', kinds = ['Tall plants', 'Snake plants', 'Leafy plants', 'Trailing plants', 'Potted flowers'];
+  const pick = (o.room.length ? [...o.room] : ['areca-palm', 'monstera', 'peace-lily', 'anthurium', 'orchid']).sort((a, b) => kinds.indexOf(ROOM[a][2]) - kinds.indexOf(ROOM[b][2]));
+  const max = Math.max(pick.length, cl(Math.round(o.size * (o.own?.how === 'auto' ? .5 : .4)), 3, 15)), maxTall = Math.max(1, Math.round(o.size / 10)); let n = 0, talls = 0;
+  const add = k => { if (tall(k) && cart[k] && talls >= maxTall) return false; const pot = ROOM[k][3], next = { ...cart, [k]: (cart[k] || 0) + 1 }; if (pot) next[pot] = (next[pot] || 0) + 1; if (quote(next).total > o.budget) return false; Object.assign(cart, next); n++; if (tall(k)) talls++; return true };
+  if (o.wall) { let w = 0; while (w < wallArea(o)) { const next = { 'green-wall': w + 1 }; if (quote(next).total > o.budget) break; Object.assign(cart, next); w++ } if (!w) missed.push('green-wall') }
+  const most = o.wall ? Math.max(o.room.length, 3) : max;
+  let go = pick.length > 0; while (go && n < most) { go = false; for (const k of pick) if (n < most) go = add(k) || go }
   o.room.forEach(k => cart[k] || missed.push(k)); return { cart, missed };
 }
 const ph = $('#ph'), cv = $('#cv'), tag = t => $('#phn').textContent = t, press = (b, v) => b.setAttribute('aria-pressed', v), nap = ms => new Promise(r => setTimeout(r, still ? 0 : ms));
@@ -214,50 +268,87 @@ async function sampleSpace(cart) {
   return { beforeDepth: bd, after: await make(false), evening: lit ? await make(true) : null, before: flat(await img('before'), W, H), depth: d };
 }
 function showBefore() {
-  made = null; last = ''; space?.stop(); cv.hidden = $('#pb').hidden = $('#res').hidden = true; $('#phb').hidden = false; $('#phb').src = photo || 'img/before.webp'; ph.style.aspectRatio = ''; tag(photo ? 'Your space today' : 'A sample garden'); $('#msg').textContent = $('#tmsg').textContent = ''; trying?.();
+  made = null; last = ''; space?.stop(); drawn = null; $('#pnow').hidden = cv.hidden = $('#pb').hidden = $('#res').hidden = true; $('#phb').hidden = false; $('#phb').src = photo || 'img/before.webp'; ph.style.aspectRatio = ''; tag(photo ? 'Your space today' : 'A sample garden'); $('#msg').textContent = $('#tmsg').textContent = ''; trying?.();
 }
-$('#sample').onclick = () => { run++; photo = null; showBefore() };
+$('#sample').onclick = () => { run++; photo = hint = null; showBefore() };
 $('#tsample').onclick = () => $('#sample').click();
 $('#file').onchange = $('#file2').onchange = async e => {
   const file = e.target.files[0]; if (!file) return; run++;
   try {
     const b = await createImageBitmap(file, { imageOrientation: 'from-image' }), k = Math.min(1, 1600 / Math.max(b.width, b.height)), c = flat(b, Math.round(b.width * k), Math.round(b.height * k));
-    photo = c.toDataURL('image/jpeg', .86); showBefore(); ph.style.aspectRatio = `${c.width}/${c.height}`; $('#own').style.setProperty('--a', c.width / c.height); if (PICTURE_SERVICE) readSpace(); else { tag('Your photo. Price only for now'); $('#msg').textContent = 'Pictures of your own space are not switched on yet. You can still see the price, or use the sample to see it in 3D.' }
+    photo = c.toDataURL('image/jpeg', .86); hint = null; showBefore(); ph.style.aspectRatio = `${c.width}/${c.height}`; $('#own').style.setProperty('--a', c.width / c.height); if (PICTURE_SERVICE) readSpace(); else { tag('Your photo. Price only for now'); $('#msg').textContent = 'Pictures of your own space are not switched on yet. You can still see the price, or use the sample to see it in 3D.' }
   } catch { $('#msg').textContent = $('#tmsg').textContent = 'That photo would not open. Please try a JPG or PNG.' }
   e.target.value = '';
 };
 // Every option carries its own live price.
 function fresh() {
-  const o = read(), P = options(o); $('#budo').textContent = aed(o.budget); $('#sizeo').textContent = o.size + ' m²';
+  const o = read(), P = options(o); $('#budo').textContent = aed(o.budget); handles.forEach(h => h()); $('#sizeo').textContent = o.size + ' m²'; $('#wlo').textContent = wl.value + ' m';
   $('#level').innerHTML = LEVELS.map(([t], i) => { const Q = quote(P[i].cart), names = Q.lines.filter(l => N[l.id] && l.id !== 'drip-fixed').filter(l => !(l.id in POTS)).map(l => `${l.q}${N[l.id][1] === 'm²' ? ' m²' : ' ×'} ${(N[l.id][2] || N[l.id][0]).toLowerCase()}`); return `<label><input type="radio" name="level" value="${i}"${i === o.level ? ' checked' : ''}><span><b>${t}</b><em>${Q.lines.length ? aed(Q.total) : 'Above this budget'}</em><small>${names.slice(0, 4).join(', ')}${names.length > 4 ? ' and more' : ''}</small></span></label>` }).join('');
-  store.set({ form: o }); if (made) price(); trying?.();
+  { const { own, ...rest } = o; store.set({ form: { ...rest, ...own } }) } if (made) price(); trying?.();
 }
-bud.oninput = size.oninput = fresh; fresh();
-f.addEventListener('change', e => { if (e.target.id === 'file' || e.target === bud || e.target === size) return; if (e.target.name === 'place') { setPlace(place()); if (!photo) size.value = nearest(place() === 'in' ? 15 : 60); if (!photo) showBefore() } const v = e.target.name === 'level' && e.target.value; fresh(); if (v) $(`[name=level][value="${v}"]`).focus({ preventScroll: true }) });
+// A slider moves only when its handle is dragged. The handle follows the finger slowly, so an amount is easy to land on. A stray tap or a scroll changes nothing.
+const handles = [size, bud, wl].map(r => {
+  const box = document.createElement('span'), k = document.createElement('i'); box.className = 'rg'; r.replaceWith(box); box.append(r, k);
+  let hold = null, start = 0, at = 0, to = 0, raf = 0, then = 0; const lo = () => +r.min, span = () => r.max - r.min, put = f => { box.style.setProperty('--p', f) }, room = () => box.offsetWidth - 30;
+  const step = now => {
+    const d = Math.min(50, now - then); then = now; at += (to - at) * (still ? 1 : 1 - Math.exp(-d / 320)); const end = Math.abs(to - at) < .001; if (end) at = to; put(at);
+    const v = String(lo() + Math.round(at * span() / r.step) * r.step); if (v !== r.value) { r.value = v; fresh(true) } if (end && hold === null) { raf = 0; place() } else raf = requestAnimationFrame(step);
+  };
+  const place = () => { if (!raf && hold === null) put(at = to = (r.value - lo()) / span()) };
+  k.addEventListener('pointerdown', e => { k.setPointerCapture(e.pointerId); start = r.value; at = to = (r.value - lo()) / span(); hold = e.clientX - at * room(); if (!raf) { then = performance.now(); raf = requestAnimationFrame(step) } });
+  k.addEventListener('pointermove', e => { if (hold !== null) to = cl((e.clientX - hold) / room()) });
+  k.addEventListener('pointerup', () => { hold = null }); k.addEventListener('pointercancel', () => { if (hold === null) return; hold = null; to = (start - lo()) / span() });
+  r.oninput = () => fresh(); return place;
+});
+fresh();
+f.addEventListener('change', e => { if (e.target.id === 'file' || e.target === bud || e.target === size || e.target === wl || e.target.type === 'search') return; if (e.target.value === 'wall' && place() === 'in') bud.value = Math.max(+bud.value, Math.min(+bud.max, Math.ceil(quote(plan({ ...read(), budget: 1e6 }).cart).total / 250) * 250)); if (e.target.name === 'place') { setPlace(place()); if (!photo) size.value = nearest(place() === 'in' ? 15 : 60); if (!photo) showBefore() } const v = e.target.name === 'level' && e.target.value; fresh(); if (v) $(`[name=level][value="${v}"]`).focus({ preventScroll: true }) });
 function price() {
   const o = read(), P = options(o)[o.level], Q = quote(P.cart), ok = Q.lines.length > 0; $('#res').hidden = false; $('#rw').hidden = !ok;
   $('#rh').textContent = ok ? aed(Q.total) : 'A little more, please';
-  $('#rp').textContent = ok ? `Approximate, with VAT, for everything in this list. Your budget: ${aed(o.budget)}.` : 'This budget does not cover the first item yet. Move it up and try again.';
+  $('#rp').textContent = ok ? `Approximate, with VAT, for everything in this list. Your budget: ${aed(o.budget)}.${o.level === 2 && !P.missed.length && Q.total < o.budget * .85 ? ' This space needs no more than this.' : ''}` : 'This budget does not cover the first item yet. Move it up and try again.';
   $('#rl').innerHTML = ok ? linesHTML(Q) + (P.missed.length ? `<p class="no">Not in this budget: ${P.missed.map(k => (N[k][2] || N[k][0]).toLowerCase()).join(', ')}.</p>` : '') : '';
-  $('#rf').textContent = ok ? 'The price follows this list, not the picture. We confirm it after a visit.' + (o.place === 'in' ? ' Each plant comes potted and placed.' : ' Removing what is there now, raised walls and lawn sprinklers are not included.') : '';
-  $('#rw').href = wa(`Hello stonenleaf, I pictured my space.\n${o.place === 'in' ? 'Indoors' : `Look: ${o.look}`}. Space: about ${o.size} m². ${LEVELS[o.level][0]}. Budget: ${aed(o.budget)}.\n\n${linesText(Q)}\n\nI will add a photo of my space here.`);
-  const now = JSON.stringify([o.place, o.look, o.level, Object.keys(P.cart).sort()]); $('#show').textContent = made && last && now !== last ? 'Show me the new one' : 'Show me'; P.key = now; return P;
+  $('#rf').textContent = ok ? 'The price follows this list, not the picture. We confirm it after a visit.' + (o.place === 'in' ? (o.wall ? ` The leafy wall is ${WALL.in} m high.` : '') + ' Each plant comes potted and placed.' : (o.wall ? ` The leafy wall is ${WALL.out} m high.` : '') + ' Removing what is there now, raised walls and lawn sprinklers are not included.') : '';
+  $('#rw').href = wa(`Hello stonenleaf, I pictured my space.\n${o.place === 'in' ? 'Indoors' : o.own.how === 'auto' ? 'Suggested design' : `Look: ${o.look}`}. Space: about ${o.size} m². ${LEVELS[o.level][0]}. Budget: ${aed(o.budget)}.\n\n${linesText(Q)}\n\nI will add a photo of my space here.`);
+  const same = !!drawn && JSON.stringify(drawn.cart) === JSON.stringify(P.cart); $('#rx').hidden = !same; $('#pnow').hidden = !ok; $('#pnow').dataset.go = drawn && !same ? 1 : ''; $('#pnow').innerHTML = `<b>${aed(Q.total)}</b><span>${drawn && !same ? 'Show me the new one' : 'See every line'}</span>`;
+  const now = JSON.stringify([o.place, o.look, P.cart]); $('#show').textContent = drawn && !same ? 'Show me the new one' : 'Show me'; P.key = now; return P;
 }
 // The visitor's own photo goes to the picture service and comes back finished, with depth for the 3D view.
-async function askPicture(place, look, items) {
-  const r = await fetch(PICTURE_SERVICE + '/picture', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ visitor: visitor(), photo, place, look, items }) }), mine = photo, d = await r.json();
+// A design already drawn comes back at once and does not use up another picture.
+const drawnBefore = new Map;
+function askPicture(place, look, items, size) { const k = [place, look, JSON.stringify(items), photo.length, photo.slice(-60)].join(); if (!drawnBefore.has(k)) { const job = newPicture(place, look, items, size); drawnBefore.set(k, job); job.catch(() => drawnBefore.delete(k)) } return drawnBefore.get(k) }
+async function newPicture(place, look, items, size) {
+  const r = await fetch(PICTURE_SERVICE + '/picture', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ visitor: visitor(), photo, place, look, items, size }) }), mine = photo, d = await r.json();
   if (!r.ok) throw Error(d.message || ''); const [a, z, b, y] = await Promise.all([d.picture, d.depth, mine, d.beforeDepth].map(pic)), W = 1024, H = Math.round(W * a.height / a.width), h = Math.round(600 * H / W);
-  return { after: flat(a, W, H), before: flat(b, W, H), depth: flat(z, 600, h), beforeDepth: flat(y, 600, h) };
+  return { after: flat(a, W, H), before: flat(b, W, H), depth: flat(z, 600, h), beforeDepth: flat(y, 600, h), plan: d.plan };
 }
+// it takes about 40 seconds, so say what is happening
+const stages = (say, job) => {
+  const t = [['Studying your light', 0], ['Planning the arrangement', 6], ['Placing every plant', 16], ['Drawing your space', 26], ['Almost there', 50]].map(([w, s]) => setTimeout(() => say(w), s * 1000));
+  return job.finally(() => t.forEach(clearTimeout));
+};
+// the design as a file for the team: on a phone it opens the share sheet, elsewhere it downloads
+async function sendDrawing(b, d) {
+  const was = b.textContent; b.disabled = true; b.textContent = 'Drawing it up';
+  try {
+    if (!window.exportDrawing) await new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js'; s.onload = y; s.onerror = n; document.head.append(s) });
+    const Q = quote(d.cart), file = await exportDrawing({ set: d.set, title: d.place === 'in' ? 'Room layout' : 'Garden layout', facts: `${d.sample ? 'Sample garden' : 'From the visitor’s photo'}, about ${d.size} m². ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`, lines: [...Q.lines.map(l => [nameOf(l), l.id === 'setup' || !N[l.id][1] ? '' : N[l.id][1] === 'm²' ? `${l.q} m²` : `${l.q}`, aed(l.sum)]), [`VAT, ${PRICES.vat}%`, '', aed(Q.vat)]], total: aed(Q.total) });
+    const f = new File([file], 'stonenleaf-drawing.pdf', { type: 'application/pdf' });
+    if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f], title: 'My stonenleaf drawing' }); return } catch (e) { if (e.name === 'AbortError') return } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  } catch { b.nextElementSibling.textContent = 'The drawing would not export just now. Please try again.' } finally { b.disabled = false; b.textContent = was }
+}
+let drawn = null, drawn2 = null; $('#rx').onclick = e => sendDrawing(e.currentTarget, drawn); $('#tryx').onclick = e => sendDrawing(e.currentTarget, drawn2);
 const sorry = err => err.message && err.message.length < 120 && !(err instanceof TypeError) ? err.message : 'We could not make the picture just now.';
 async function perform(set) {
   space ||= window.Space3D && Space3D(cv, still); $('#wait').hidden = true;
   if (!space) { $('#phb').src = set.after.toDataURL('image/jpeg', .9); return }
-  cv.hidden = false; $('#phb').hidden = true; space.set(set); $('#eve').hidden = !set.evening; press($('#eve'), false); press($('#bef'), false); await space.play(); $('#pb').hidden = false; tag('Drag to look around');
+  cv.hidden = false; $('#phb').hidden = true; space.set(set); $('#eve').hidden = !set.evening; press($('#eve'), false); turnTo($('#bef'), false); await space.play(); $('#pb').hidden = false; tag('Drag to look around');
 }
-$('#bef').onclick = e => { const v = e.target.getAttribute('aria-pressed') !== 'true'; press(e.target, v); if (v) { press($('#eve'), false); space.evening(false) } space.before(v) };
-$('#eve').onclick = e => { const v = e.target.getAttribute('aria-pressed') !== 'true'; press(e.target, v); press($('#bef'), false); space.before(false); space.evening(v) };
-$('#again').onclick = () => { press($('#bef'), false); press($('#eve'), false); space.play() };
+// one button goes to the photo as it was and back: it always says what the next tap shows
+const turnTo = (b, was) => { b.dataset.was = was ? 1 : ''; b.textContent = was ? 'After' : 'Before' };
+$('#bef').onclick = e => { const v = !e.target.dataset.was; turnTo(e.target, v); if (v) { press($('#eve'), false); space.evening(false) } space.before(v); tag(v ? 'Before' : 'After') };
+$('#eve').onclick = e => { const v = e.target.getAttribute('aria-pressed') !== 'true'; press(e.target, v); turnTo($('#bef'), false); space.before(false); space.evening(v); tag(v ? 'Evening' : 'After') };
+$('#again').onclick = () => { turnTo($('#bef'), false); press($('#eve'), false); space.play() };
 cv.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') space.look(-.12); if (e.key === 'ArrowRight') space.look(.12) });
 cv.addEventListener('lost', () => { space = null; showBefore() });
 f.addEventListener('submit', async e => {
@@ -266,15 +357,16 @@ f.addEventListener('submit', async e => {
   try {
     if (!Object.keys(P.cart).length) { made = P }
     else if (!photo && o.place === 'in') { await nap(400); made = P; $('#msg').textContent = 'Your price is below. Add a photo of your room to picture it.' }
-    else if (!photo) { const s = await sampleSpace(P.cart); await nap(500); if (me !== run) return; tag('A sample garden'); await perform(s); made = P }
+    else if (!photo) { const s = await sampleSpace(P.cart); await nap(500); if (me !== run) return; tag('A sample garden'); await perform(s); made = P; drawn = { set: s, cart: P.cart, place: o.place, size: o.size, sample: true }; if (P.cart['green-wall']) $('#msg').textContent = 'The leafy wall is in your price. Add your own photo to see it.' }
     else if (!PICTURE_SERVICE) { await nap(900); made = P; tag('Your photo. Price only for now'); $('#msg').textContent = 'Your price is below. Pictures of your own space are not switched on yet. Use the sample to see it in 3D.' }
     else {
-      tag('Drawing your space'); const set = await askPicture(o.place, o.look, P.cart); if (me !== run) return; await perform(set); made = P;
+      const set = await stages(w => { if (me === run) tag(w) }, askPicture(o.place, o.look, P.cart, o.size)); if (me !== run) return; await perform(set); made = P; drawn = { set, cart: P.cart, place: o.place, size: o.size };
     }
   } catch (err) { if (me !== run) return; made = P; tag('Your space today'); $('#msg').textContent = sorry(err) + ' Your price is below.' }
   finally { $('#wait').hidden = true; $('#show').disabled = false }
-  if (made && me === run) { const p = price(); last = p.key; $('#show').textContent = 'Show me' }
+  if (made && me === run) { const p = price(); last = p.key }
 });
+$('#pnow').onclick = e => e.currentTarget.dataset.go ? f.requestSubmit() : $('#res').scrollIntoView({ behavior: still ? 'auto' : 'smooth' });
 showBefore();
 
 /* ---------- now you try ---------- */
@@ -283,21 +375,22 @@ const GROUPS = [
   ['Planting', 'planting', [['planting-bed-soil', 14, 1], ['drip-irrigation', 14, 1], ['frangipani', 1, 1], ['bougainvillea', 4, 1], ['hibiscus', 8, 1], ['arabian-jasmine-mogra', 6, 1], ['fountain-grass', 10, 1]]],
   ['Palms', 'palms', [['date-palm', 2, 1]]], ['Lighting', 'light', [['garden-light', 8, 1]]]];
 // With the visitor's own photo every tree can be chosen, and a room has its own plants. Pots are counted with the plants.
-const kinds = (all, first) => { const by = {}; for (const k in all) (by[all[k][2]] ||= []).push(k); return Object.entries(by).map(([g, l]) => [g, '', l.map((k, i) => [k, i ? 0 : first[k] || 1, 1])]) };
-const OWN = [...GROUPS.slice(0, 2), ['Planting', 'planting', GROUPS[2][2].filter(i => i[0] !== 'frangipani')], ...kinds(TREES, { 'date-palm': 2 }), GROUPS[4]], INSIDE = kinds(ROOM, { orchid: 2 });
+const kinds = all => { const by = {}; for (const k in all) (by[all[k][2]] ||= []).push(k); return Object.entries(by).map(([g, l]) => [g, '', l.map(k => [k, 0, 1])]) };
+const LEAFY = ['Leafy wall', '', [['green-wall', 6, 1]]], OWN = [GROUPS[0], GROUPS[1], ['Beds and watering', '', GROUPS[2][2].slice(0, 2)], ...kinds(FLOWERS), ...kinds(TREES), LEAFY, GROUPS[4]], INSIDE = [LEAFY, ...kinds(ROOM)];
 const stage = $('#stage'), own = $('#own'); let have = false, list = [], mode = '', space2 = null, shown = '', turn = 0; const on = new Set, amt = {};
 stage.innerHTML = `<img class="base" src="img/plot.webp" alt="" loading="lazy"><img class="base n" src="img/plot-n.webp" alt="" loading="lazy">` + ['lawn', 'stone', 'planting', 'palms'].map(k => `<img class="w" data-k="${k}" src="img/w-${k}.webp" alt="" loading="lazy"><img class="l" data-k="${k}" src="img/l-${k}.webp" alt="" loading="lazy"><img class="l n" data-k="${k}" src="img/l-${k}-n.webp" alt="" loading="lazy">`).join('');
 const inside = () => place() === 'in', there = n => have && !photo && !inside() && n < 2, has = (g, k) => g[2].some(i => i[0] === k);
 // areas start in proportion to the space in the photo
-const start = ([id, n, step]) => amt[id] = AREAS.includes(id) || id === 'drip-irrigation' ? Math.max(step, Math.round(n * (photo ? SIZES[size.value] / 90 : 1) / step) * step) : n;
-function tryCart() { const cart = {}; list.forEach((g, n) => { if (on.has(n) && !there(n)) g[2].forEach(([id]) => { if (amt[id]) { cart[id] = amt[id]; const pot = ROOM[id]?.[3]; if (pot) cart[pot] = (cart[pot] || 0) + amt[id] } }) }); return cart }
+// in the long lists nothing is added until its own + is tapped
+const long = () => list !== GROUPS, first = ([id, n, step]) => AREAS.includes(id) || id === 'drip-irrigation' ? Math.max(step, Math.round(n * (photo ? SIZES[size.value] / 90 : 1) / step) * step) : Math.max(n, step), start = i => amt[i[0]] = long() ? 0 : i[1] && first(i);
+function tryCart() { const cart = {}; list.forEach((g, n) => { if ((on.has(n) || long()) && !there(n)) g[2].forEach(([id]) => { if (amt[id]) { cart[id] = amt[id]; const pot = ROOM[id]?.[3]; if (pot) cart[pot] = (cart[pot] || 0) + amt[id] } }) }); return cart }
 trying = () => {
   const now = [place(), !!photo && photo.length, photo ? size.value : 0].join(); if (now === mode) return;
   const fresh = now.split(',').slice(0, 2).join() !== mode.split(',').slice(0, 2).join(); mode = now;
-  if (!fresh) { list.forEach((g, n) => on.has(n) || g[2].forEach(start)); return tryIt() }
+  if (!fresh) return tryIt();
   list = inside() ? INSIDE : photo ? OWN : GROUPS; on.clear(); list.forEach(g => g[2].forEach(start)); turn++; shown = '';
-  $('#items').innerHTML = list.map((g, n) => `<div class="g" data-n="${n}"><button type="button" aria-pressed="false"><b>${g[0]}</b><em></em><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg></button><ul class="q" hidden>${g[2].map(([id, , step]) => `<li data-id="${id}" data-step="${step}"><span>${N[id][0]}<small>${aed(PRICES[id] + (PRICES[ROOM[id]?.[3]] || 0))} ${N[id][1] === 'm²' ? 'per m²' : ROOM[id]?.[3] ? 'each, with its pot' : 'each'}</small></span><span class="stp"><button type="button" aria-label="Less: ${N[id][0]}">−</button><output></output><button type="button" aria-label="More: ${N[id][0]}">+</button></span></li>`).join('')}</ul></div>`).join('');
-  own.hidden = !photo && !inside(); own.toggleAttribute('data-empty', !photo); if (photo) $('#tph').src = photo; else own.style.removeProperty('--a');
+  $('#items').innerHTML = list.map((g, n) => `<div class="g" data-n="${n}"><button type="button" aria-pressed="false"><b>${g[0]}</b><em></em><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg></button><ul class="q" hidden>${g[2].map(([id, , step], i) => `<li${i > 7 ? ' class="xtra"' : ''} data-id="${id}" data-step="${step}"><span>${N[id][0]}<small>${aed(PRICES[id] + (PRICES[ROOM[id]?.[3]] || 0))} ${N[id][1] === 'm²' ? 'per m²' : ROOM[id]?.[3] ? 'each, with its pot' : 'each'}</small></span><span class="stp"><button type="button" aria-label="Less: ${N[id][0]}">−</button><output></output><button type="button" aria-label="More: ${N[id][0]}">+</button></span></li>`).join('')}${more(g[2].length, 8)}</ul></div>`).join('');
+  $('#qt').parentNode.hidden = !long(); $('#qt').value = ''; own.hidden = !photo && !inside(); own.toggleAttribute('data-empty', !photo); if (photo) $('#tph').src = photo; else own.style.removeProperty('--a');
   space2?.stop(); $('#cv2').hidden = $('#tpb').hidden = $('#twait').hidden = true; $('#tph').hidden = false; $('#ttag').textContent = photo ? 'Your space today' : 'Add a photo of your room';
   $('#tfl').textContent = photo ? 'Change my photo' : 'Use my photo'; $('#tsample').hidden = !photo; $('#start').hidden = !!photo || inside();
   document.querySelectorAll('#tplace button').forEach(b => press(b, b.dataset.v === place())); tryIt();
@@ -305,36 +398,36 @@ trying = () => {
 function tryIt() {
   const cart = tryCart(), Q = quote(cart), n0 = inside();
   document.querySelectorAll('.g').forEach(el => {
-    const n = +el.dataset.n, a = on.has(n), t = there(n), b = el.firstElementChild; b.disabled = t; b.setAttribute('aria-pressed', a && !t); el.lastElementChild.hidden = !a || t;
-    el.querySelector('em').textContent = t ? 'Already there' : a ? aed(list[n][2].reduce((s, [id]) => s + amt[id] * (PRICES[id] + (PRICES[ROOM[id]?.[3]] || 0)), 0) + (has(list[n], 'drip-irrigation') && amt['drip-irrigation'] ? PRICES['drip-fixed'] : 0)) : '';
-    el.querySelectorAll('li').forEach(li => { const id = li.dataset.id; li.querySelector('output').textContent = amt[id] + (N[id][1] === 'm²' ? ' m²' : '') });
+    const n = +el.dataset.n, a = on.has(n), t = there(n), b = el.firstElementChild, some = !long() || list[n][2].some(([id]) => amt[id]); b.disabled = t; b.setAttribute('aria-pressed', a && !t); el.lastElementChild.hidden = !a || t;
+    el.querySelector('em').textContent = t ? 'Already there' : (long() ? some : a) ? aed(list[n][2].reduce((s, [id]) => s + amt[id] * (PRICES[id] + (PRICES[ROOM[id]?.[3]] || 0)), 0) + (has(list[n], 'drip-irrigation') && amt['drip-irrigation'] ? PRICES['drip-fixed'] : 0)) : '';
+    el.querySelectorAll('li').forEach(li => { const id = li.dataset.id; li.classList.toggle('some', !!amt[li.dataset.id]); li.querySelector('output').textContent = amt[id] + (N[id][1] === 'm²' ? ' m²' : '') });
     if (list === GROUPS) stage.querySelectorAll(`[data-k=${list[n][1]}]`).forEach(i => i.classList.toggle('on', a || t));
   });
   stage.classList.toggle('night', list === GROUPS && on.has(4)); $('#fromBare').setAttribute('aria-pressed', !have); $('#fromHave').setAttribute('aria-pressed', have);
-  $('#tot').textContent = Q.total ? aed(Q.total) : 'Tap to add'; $('#lines').innerHTML = Q.total ? linesHTML(Q) : ''; $('.sum details').hidden = !Q.total;
+  $('#tot').textContent = Q.total ? aed(Q.total) : long() ? 'Pick your plants' : 'Tap to add'; $('#lines').innerHTML = Q.total ? linesHTML(Q) : ''; $('.sum details').hidden = !Q.total;
   $('#totn').textContent = !Q.total ? 'Every piece shows its price. Change any number.' : n0 ? 'Approximate, with VAT, delivery and set-up. Each plant comes potted and placed. The price follows your numbers, not the picture.' : 'Approximate, with VAT, delivery and set-up. The price follows your numbers and the picture shows the feel. ' + (photo ? 'Removing what is there now, raised' : 'Raised') + ' walls and lawn sprinklers are not included.';
   $('#tryw').hidden = !Q.total; $('#tryw').href = wa(`Hello stonenleaf, I ${n0 ? 'chose plants for my room' : 'made a garden'} on your page${have && !photo && !n0 ? ', adding to what I already have' : ''}.\n\n${linesText(Q)}${photo ? '\n\nI will add a photo of my space here.' : ''}`);
-  const b = $('#tryshow'), key = JSON.stringify(cart); b.hidden = !photo || !PICTURE_SERVICE || !Q.total || key === shown; b.textContent = shown ? 'Show me the new one' : 'Show it on my photo';
+  const b = $('#tryshow'), key = JSON.stringify(cart); b.hidden = !photo || !PICTURE_SERVICE || !Q.total || key === shown; b.textContent = shown ? 'Show me the new one' : 'Show it on my photo'; $('#tryx').hidden = !drawn2 || key !== shown;
 }
 $('#items').onclick = e => {
   const b = e.target.closest('button'); if (!b) return; const li = b.closest('li'), n = +b.closest('.g').dataset.n;
-  if (li) { const s = +li.dataset.step * (b.textContent === '+' ? 1 : -1); amt[li.dataset.id] = cl(amt[li.dataset.id] + s, 0, 500); if (list[n][2].every(([id]) => !amt[id])) { on.delete(n); list[n][2].forEach(start) } }
+  if (li) { const s = +li.dataset.step * (b.textContent === '+' ? 1 : -1); const id = li.dataset.id; amt[id] = !amt[id] && s > 0 && long() ? first(list[n][2].find(i => i[0] === id)) : cl(amt[id] + s, 0, 500); if (!long() && list[n][2].every(([id]) => !amt[id])) { on.delete(n); list[n][2].forEach(start) } }
   else on.has(n) ? on.delete(n) : on.add(n); tryIt();
 };
 $('#fromBare').onclick = () => { have = false; tryIt() }; $('#fromHave').onclick = () => { have = true; tryIt() };
 $('#tplace').onclick = e => { const v = e.target.dataset.v; if (v && v !== place()) $(`[name=place][value=${v}]`).click() };
 $('#tryshow').onclick = async e => {
-  const me = ++turn, cart = tryCart(), key = JSON.stringify(cart), b = e.currentTarget; b.disabled = true; $('#tmsg').textContent = ''; $('#twait').hidden = false; $('#tpb').hidden = true; $('#ttag').textContent = 'Drawing your space';
+  const me = ++turn, cart = tryCart(), key = JSON.stringify(cart), b = e.currentTarget; b.disabled = true; $('#tmsg').textContent = $('#tsorry').textContent = ''; $('#twait').hidden = false; $('#tpb').hidden = true; 
   try {
-    const set = await askPicture(place(), read().look, cart); if (me !== turn) return; $('#twait').hidden = true; shown = key;
+    const set = await stages(w => { if (me === turn) $('#ttag').textContent = w }, askPicture(place(), read().look, cart, SIZES[size.value])); if (me !== turn) return; $('#twait').hidden = true; shown = key; drawn2 = { set, cart, place: place(), size: SIZES[size.value] };
     space2 ||= window.Space3D && Space3D($('#cv2'), still); if (!space2) $('#tph').src = set.after.toDataURL('image/jpeg', .9);
-    else { $('#cv2').hidden = false; $('#tph').hidden = true; space2.set(set); press($('#tbef'), false); await space2.play(); if (me !== turn) return; $('#tpb').hidden = false }
+    else { $('#cv2').hidden = false; $('#tph').hidden = true; space2.set(set); turnTo($('#tbef'), false); await space2.play(); if (me !== turn) return; $('#tpb').hidden = false }
     $('#ttag').textContent = space2 ? 'Drag to look around' : 'Your space, pictured';
-  } catch (err) { if (me !== turn) return; $('#tmsg').textContent = sorry(err); $('#ttag').textContent = shown ? 'Drag to look around' : 'Your space today'; $('#tpb').hidden = !shown || !space2 }
+  } catch (err) { if (me !== turn) return; $('#tsorry').textContent = sorry(err); $('#ttag').textContent = shown ? 'Drag to look around' : 'Your space today'; $('#tpb').hidden = !shown || !space2 }
   finally { b.disabled = false; if (me === turn) { $('#twait').hidden = true; tryIt() } }
 };
-$('#tbef').onclick = e => { const v = e.target.getAttribute('aria-pressed') !== 'true'; press(e.target, v); space2.before(v) };
-$('#tagain').onclick = () => { press($('#tbef'), false); space2.play() };
+$('#tbef').onclick = e => { const v = !e.target.dataset.was; turnTo(e.target, v); space2.before(v); $('#ttag').textContent = v ? 'Before' : 'After' };
+$('#tagain').onclick = () => { turnTo($('#tbef'), false); space2.play() };
 $('#cv2').addEventListener('keydown', e => { if (e.key === 'ArrowLeft') space2.look(-.12); if (e.key === 'ArrowRight') space2.look(.12) });
 $('#cv2').addEventListener('lost', () => { space2 = null; mode = ''; trying() });
 trying();
@@ -364,12 +457,19 @@ function frame() {
   top_.classList.toggle('off', away);
   if (cur) { const plain = !['hero', 'say', 'day', 'sto', 'end'].some(c => cur.classList.contains(c)); top_.classList.toggle('bg', now > 60); top_.classList.toggle('d', plain || cur.dataset.t === 'd') }
   if (!away) for (const el of top_.querySelectorAll('nav a,.logo,.r')) if (el.offsetWidth) el.classList.toggle('w', now > 60 && overBlack(el));
-  let r = see.getBoundingClientRect(); if (r.top < vh && r.bottom > 0) scene(cl(-r.top / (r.height - vh)));
+  let r = see.getBoundingClientRect(); if (!seen && r.top < vh * .4 && r.bottom > vh * .6) { seen = true; showIt() }
   r = say.getBoundingClientRect(); const k = cl((vh * .86 - r.top) / (vh * .55 + r.height * .5)); words.forEach((w, i) => w.classList.toggle('on', still || i / words.length < k));
   if (!still && scrollY < vh) hero.style.translate = `0 ${scrollY * .12}px`;
-  r = day.getBoundingClientRect(); if (auto && !still && r.top < vh * .5 && r.bottom > vh * .3) setDay(cl((vh * .3 - r.top) / (vh * 1.1)) * 100);
+  r = day.getBoundingClientRect(); if (r.top < vh * .35 && r.bottom > vh * .5) tour();
 }
 top_.addEventListener('focusin', () => { away = false; top_.classList.remove('off') });
 let tick = 0; addEventListener('scroll', () => { if (!tick) { tick = 1; requestAnimationFrame(() => { tick = 0; frame() }) } }, { passive: true });
 addEventListener('resize', () => { wide = innerWidth / innerHeight > 1; fitWord(); frame() }); document.fonts?.ready.then(fitWord);
 setDay(0); stone(0); scene(0); frame();
+finder($('#qt'), () => [$('#items')], 'li', '.g');
+
+/* ---------- entrances ---------- */
+if (!still && window.IntersectionObserver) {
+  const seen = new IntersectionObserver(l => l.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in-view'); seen.unobserve(e.target) } }), { rootMargin: '0px 0px -12% 0px' });
+  document.querySelectorAll('.head,.look,.mh,.pcol,#f>*,.tx>h2,.how .let,.hg>*,.end>h2,.end>.lead,.end>ul').forEach((e, i) => { if (e.getBoundingClientRect().top > innerHeight) { e.classList.add('rise'); seen.observe(e) } });
+}
