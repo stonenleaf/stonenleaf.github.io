@@ -10,7 +10,7 @@
 
 <meta name="description" content="Gardens designed and built in Dubai.">
 <meta name="theme-color" content="#050505">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <header class="top" id="top">
@@ -67,7 +67,7 @@
    <button class="btn dark wide" id="show">Show me</button><p class="fine" id="msg" role="status"></p>
   </form>
  </div>
- <div class="res" id="res" hidden aria-live="polite"><div><h3 id="rh"></h3><p class="lead" id="rp"></p><a class="go k" id="rw" href="https://wa.me/971504623427">Ask for a quote</a> <button type="button" class="go ln2" id="rx" hidden>Download my drawing</button><p class="fine" role="status"></p><a class="go ln2 visit" data-at="res" href="https://wa.me/971504623427">Book a site visit</a><p class="fine" id="rf"></p></div><div id="rl"></div><div id="under" class="under" hidden></div></div>
+ <div class="res" id="res" hidden aria-live="polite"><div><h3 id="rh"></h3><p class="lead" id="rp"></p><div class="acts"><a class="go k" id="rw" href="https://wa.me/971504623427">Ask for a quote</a> <button type="button" class="go ln2" id="rx" hidden>Download my drawing</button><p class="fine" role="status"></p><a class="go ln2 visit" data-at="res" href="https://wa.me/971504623427">Book a site visit</a></div><p class="fine" id="rf"></p></div><div id="rl"></div><div id="under" class="under" hidden></div></div>
 </section>
 
 <section class="fill" id="try" data-t="l">
@@ -81,7 +81,7 @@
   <div class="seg" id="start" role="group" aria-label="Where you start"><button id="fromBare" aria-pressed="true">Bare plot</button><button id="fromHave" aria-pressed="false">Garden already there</button></div>
   <div class="fd" hidden><input type="search" id="qt" placeholder="Find a plant" aria-label="Find a plant" autocomplete="off"><p class="fine" role="status"></p></div>
   <div id="items"></div>
-  <div class="sum" aria-live="polite"><div class="tot" id="tot"></div><p id="totn"></p><button type="button" class="btn wide" id="tryshow" hidden>Show it on my photo</button><p class="fine" id="tsorry" role="status"></p><details><summary>See every line</summary><div id="lines"></div></details><a class="go" id="tryw" href="https://wa.me/971504623427">Ask for a quote</a> <button type="button" class="go ln2" id="tryx" hidden>Download my drawing</button><p class="fine" role="status"></p><a class="go ln2 visit" data-at="try" href="https://wa.me/971504623427">Book a site visit</a></div>
+  <div class="sum" aria-live="polite"><div class="tot" id="tot"></div><p id="totn"></p><button type="button" class="btn wide" id="tryshow" hidden>Show it on my photo</button><p class="fine" id="tsorry" role="status"></p><details><summary>See every line</summary><div id="lines"></div></details><div class="acts"><a class="go" id="tryw" href="https://wa.me/971504623427">Ask for a quote</a> <button type="button" class="go ln2" id="tryx" hidden>Download my drawing</button><p class="fine" role="status"></p><a class="go ln2 visit" data-at="try" href="https://wa.me/971504623427">Book a site visit</a></div></div>
  </div>
 </section>
 
@@ -92,11 +92,12 @@
   <div class="cf">
    <div class="fl"><label for="csize">Size of my garden</label><output id="csizeo" for="csize"></output><input type="range" id="csize" min="10" max="500" step="10" value="100"></div>
    <fieldset><legend>What it has</legend><div class="chips" id="chave"></div><ul class="cc" id="ccount"></ul></fieldset>
+   <fieldset><legend>How often we visit</legend><div class="seg cseg" id="coften" role="group" aria-label="How often we visit"><button type="button" data-n="1">Once a week</button><button type="button" data-n="3">Three times a week</button><button type="button" data-n="7">Every day</button></div></fieldset>
    <div class="seg cseg" id="cper" role="group" aria-label="Pay by"><button type="button">By the month</button><button type="button" data-y="1">By the year</button></div>
    <div aria-live="polite"><div class="tot" id="cprice"></div><p id="cper2"></p></div>
    <details><summary>See every line</summary><div id="clines"></div></details>
-   <p class="fine">Approximate, with VAT. One visit a week: mowing, pruning, feeding, irrigation checks and pest control. New plants and spare parts are extra. We confirm the price after a visit.</p>
-   <div><a class="go k" id="cw" target="_blank" rel="noopener" href="https://wa.me/971504623427">Ask for this plan</a> <a class="go ln2" id="cvisit" target="_blank" rel="noopener" href="https://wa.me/971504623427">Book a site visit</a></div>
+   <p class="fine">Approximate, with VAT. The weekly work is mowing, pruning, feeding, irrigation checks and pest control. Extra visits are lighter: sweeping, tidying and a look at the watering. New plants and spare parts are extra. We confirm the price after a visit.</p>
+   <div class="acts"><a class="go k" id="cw" target="_blank" rel="noopener" href="https://wa.me/971504623427">Ask for this plan</a> <a class="go ln2" id="cvisit" target="_blank" rel="noopener" href="https://wa.me/971504623427">Book a site visit</a></div>
    <p class="fine">WhatsApp opens with your message written. Attach your photos there.</p>
   </div>
  </div>
@@ -108,7 +109,7 @@
  <div class="hg"><div><h2>From first sketch to last leaf</h2><p class="lead">One company designs your garden, builds it and looks after it. Owned and operated in Dubai.</p><p>We plant what loves the sun: date palms for height, ghaf for shade, frangipani for scent and bougainvillea for colour.</p></div>
  <dl><div><dt>Talk</dt><dd>Show us your space and tell us how you want to live in it. In person, by phone or on WhatsApp.</dd></div><div><dt>Design</dt><dd>See it before we build it, with your garden drawn in 3D.</dd></div><div><dt>Build</dt><dd>Stone, water, light and planting, all the way to a final walkthrough together.</dd></div><div><dt>Care</dt><dd>Pruning, feeding, irrigation checks and pest control, in a yearly plan made for your garden.</dd></div></dl></div></section>
 
-<section class="end" id="begin" data-t="l"><h2>Begin</h2><p class="lead">Send us a photo of your garden. We will take it from there.</p><a class="go" href="https://wa.me/971504623427">Message us on WhatsApp</a> <a class="go ln2 visit" data-at="end" href="https://wa.me/971504623427">Book a site visit</a>
+<section class="end" id="begin" data-t="l"><h2>Begin</h2><p class="lead">Send us a photo of your garden. We will take it from there.</p><div class="acts"><a class="go" href="https://wa.me/971504623427">Message us on WhatsApp</a> <a class="go ln2 visit" data-at="end" href="https://wa.me/971504623427">Book a site visit</a></div>
  <ul><li>WhatsApp <a href="https://wa.me/971504623427">+971 50 462 3427</a></li><li>Email <a href="mailto:snl@lexzander.com">snl@lexzander.com</a></li><li>Office <a href="tel:+97145687855">+971 4 568 7855</a></li><li>Monday to Friday, 8 am to 6 pm. Saturday, 9 am to 3 pm</li><li>Level 3, Office 5, Bayswater Tower, Business Bay, Dubai</li></ul>
  <img class="s" src="img/s-night.webp" width="1200" height="1500" alt="">
  <p class="cr">Copyright © stonenleaf LANDSCAPING.<br>All rights reserved.</p></section>
@@ -116,7 +117,7 @@
 <dialog id="dlg" aria-label="Garden details"></dialog>
 <dialog id="send" aria-label="Send your design"></dialog>
 <dialog id="menu" aria-label="Menu"><button class="x" aria-label="Close"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m4 4 12 12M16 4 4 16"/></svg></button><nav><a href="#yours">Picture your space</a><a href="#try">Now you try</a><a href="#care">Care plan</a><a href="#gardens">Gardens</a><a href="#design">Design</a><a href="#services">Services</a><a href="#begin">Begin</a></nav></dialog>
-<script src="prices.js?v=4"></script><script src="features.js?v=4"></script>
-<script src="space3d.js?v=4"></script>
-<script src="app.js?v=4"></script><script src="views.js?v=4"></script><script src="care.js?v=4"></script>
+<script src="prices.js?v=6"></script><script src="features.js?v=6"></script>
+<script src="space3d.js?v=6"></script>
+<script src="app.js?v=6"></script><script src="views.js?v=6"></script><script src="care.js?v=6"></script>
 </body></html>

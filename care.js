@@ -1,8 +1,9 @@
 /* ---------- the care plan: photos of a garden as it is, then a price by the month or the year ---------- */
 const HAVE = { drip: ['Drip irrigation', 'drip irrigation'], sprinklers: ['Sprinklers', 'sprinklers'], lights: ['Garden lights', 'garden lights'], fountain: ['Fountain', 'fountain'], pond: ['Pond', 'pond'], pool: ['Swimming pool', 'swimming pool'], wall: ['Leafy wall', 'leafy wall'], paving: ['Paving or decking', 'paving or decking'] };
 const COUNT = { palms: ['Palms', 'palms', 1, 60], trees: ['Trees', 'trees', 1, 60], hedge: ['Hedges', 'hedge_metres', 5, 300, ' m'], pots: ['Potted plants', 'potted_plants', 1, 200] };
+const OFTEN = { 1: 'One visit a week', 3: 'Three visits a week', 7: 'A visit every day' };
 const careLines = c => {
-  const lines = [['A visit every week', CARE.visit.find(v => c.size <= v[0])[1], `Garden of about ${c.size} m²`]];
+  const lines = [[OFTEN[c.often], CARE.visit[c.often].find(v => c.size <= v[0])[1], `Garden of about ${c.size} m²`]];
   for (const k in COUNT) if (c[k]) lines.push([CARE.add[k][0], CARE.add[k][1] * c[k], `${c[k]}${COUNT[k][4] || ''}`]);
   for (const k in HAVE) if (c.things.includes(k)) lines.push([CARE.add[k][0], CARE.add[k][1], '']);
   const net = lines.reduce((s, l) => s + l[1], 0); return { lines, month: Math.round(net * (1 + PRICES.vat / 100)) };
@@ -10,16 +11,16 @@ const careLines = c => {
 // a finished design turned into the care it will need
 const careOf = d => {
   const c = d.cart, has = (...ids) => ids.some(k => c[k]), sum = f => Object.keys(c).reduce((s, k) => s + (f(k) ? c[k] : 0), 0);
-  return { size: d.size, palms: sum(k => TREES[k]?.[2] === 'Palms'), trees: sum(k => TREES[k] && TREES[k][2] !== 'Palms'), hedge: 0, pots: 0, things: Object.entries({ drip: has('drip-irrigation'), lights: Object.keys(c).some(k => kindOf(k) === 2), fountain: has('water-feature'), pond: has('pond'), pool: has('pool'), wall: has('green-wall'), paving: has('porcelain-paving') }).filter(e => e[1]).map(e => e[0]) };
+  return { size: d.size, often: 1, palms: sum(k => TREES[k]?.[2] === 'Palms'), trees: sum(k => TREES[k] && TREES[k][2] !== 'Palms'), hedge: 0, pots: 0, things: Object.entries({ drip: has('drip-irrigation'), lights: Object.keys(c).some(k => kindOf(k) === 2), fountain: has('water-feature'), pond: has('pond'), pool: has('pool'), wall: has('green-wall'), paving: has('porcelain-paving') }).filter(e => e[1]).map(e => e[0]) };
 };
-const care = { size: 100, palms: 2, trees: 2, hedge: 0, pots: 0, things: ['drip'], plants: [], photos: [], year: false }, MOST = 10, cbox = $('#cph'), csay = $('#cmsg'), csize = $('#csize');
+const care = { size: 100, often: 1, palms: 2, trees: 2, hedge: 0, pots: 0, things: ['drip'], plants: [], photos: [], year: false }, MOST = 10, cbox = $('#cph'), csay = $('#cmsg'), csize = $('#csize');
 $('#chave').innerHTML = Object.entries(HAVE).map(([k, [t]]) => chip('checkbox', 'have', k, t)).join('');
 $('#ccount').innerHTML = Object.entries(COUNT).map(([k, [t]]) => `<li data-k="${k}"><span>${t}</span><span class="stp"><button type="button" aria-label="Less: ${t}">−</button><output></output><button type="button" aria-label="More: ${t}">+</button></span></li>`).join('');
 let slid;
 function careShow() {
   const { lines, month } = careLines(care), n = care.photos.length, of = m => care.year ? m * 12 : m;
   slid?.(); $('#csizeo').textContent = `${care.size} m²`; for (const li of $('#ccount').children) li.querySelector('output').textContent = care[li.dataset.k] + (COUNT[li.dataset.k][4] || '');
-  document.querySelectorAll('[name=have]').forEach(b => b.checked = care.things.includes(b.value)); document.querySelectorAll('#cper button').forEach(b => press(b, !!b.dataset.y === care.year));
+  document.querySelectorAll('[name=have]').forEach(b => b.checked = care.things.includes(b.value)); document.querySelectorAll('#cper button').forEach(b => press(b, !!b.dataset.y === care.year)); document.querySelectorAll('#coften button').forEach(b => press(b, +b.dataset.n === care.often));
   $('#cprice').textContent = aed(of(month)); $('#cper2').textContent = care.year ? `a year, about ${aed(month)} a month` : `a month, about ${aed(month * 12)} a year`;
   $('#clines').innerHTML = lines.map(([t, sum, q]) => `<div class="ln"><span>${t}</span><b>${aed(of(sum))}</b>${q ? `<small>${q}</small>` : ''}</div>`).join('') + `<div class="ln"><span>VAT, ${PRICES.vat}%</span><b>${aed(of(month) - of(lines.reduce((s, l) => s + l[1], 0)))}</b></div>`;
   cbox.innerHTML = care.photos.map((p, i) => `<div><img src="${p}" alt="Your garden, photo ${i + 1}"><button type="button" data-i="${i}" aria-label="Remove photo ${i + 1}">×</button></div>`).join('') + (n < MOST ? `<label>${n ? 'Add more' : 'Add photos<br>of your garden'}<small>${n ? `${n} of ${MOST}` : `Up to ${MOST}`}</small><input type="file" id="cfile" accept="image/*" multiple></label>` : '');
@@ -49,6 +50,7 @@ slid = slider(csize, () => { care.size = +csize.value; careShow() });
 $('#chave').onchange = e => { care.things = [...document.querySelectorAll('[name=have]:checked')].map(b => b.value); careShow() };
 $('#ccount').onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.closest('li').dataset.k, [, , s, most] = COUNT[k]; care[k] = cl(care[k] + (b.textContent === '+' ? s : -s), 0, most); careShow() };
 $('#cper').onclick = e => { if (e.target.tagName === 'BUTTON') { care.year = !!e.target.dataset.y; careShow() } };
+$('#coften').onclick = e => { if (e.target.dataset.n) { care.often = +e.target.dataset.n; careShow() } };
 careShow();
 
 /* ---------- under a design: its care, and what each plant needs ---------- */
