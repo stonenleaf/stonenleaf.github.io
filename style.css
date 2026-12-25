@@ -13,7 +13,7 @@ h1,h2,h3,dt{font-weight:800;letter-spacing:-.045em;line-height:.96;text-wrap:bal
 .top{position:fixed;inset:0 0 auto;z-index:20;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:14px var(--pad);color:#fff;font-size:15px;font-weight:600;transition:color .5s,transform .6s var(--ease),background .4s}
 .top nav{display:flex;gap:26px;grid-column:2;grid-row:1}.top a{text-decoration:none;padding:10px 0}.top .r{justify-self:end}
 .top .logo{position:relative;width:clamp(100px,8.4vw,126px);padding:0;grid-column:1;grid-row:1;justify-self:start}.logo img{width:100%;transition:opacity .4s}.logo img+img{position:absolute;inset:0;opacity:0}
-.top.d{color:var(--ink)}.top.d .logo img{opacity:0}.top.d .logo img+img{opacity:1}.top.bg{-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)}.top .w{color:#fff}.top.d .logo.w img{opacity:1}.top.d .logo.w img+img{opacity:0}.top.off{transform:translateY(-110%)}
+.top.d{color:var(--ink)}.top.d .logo img{opacity:0}.top.d .logo img+img{opacity:1}.top.bg{-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}.top .w{color:#fff}.top.d .logo.w img{opacity:1}.top.d .logo.w img+img{opacity:0}.top.off{transform:translateY(-110%)}
 .top .r{grid-column:3;grid-row:1}@media(max-width:1000px){.top nav{visibility:hidden;width:0;height:0;overflow:hidden}}
 /* opening */
 .hero{height:100svh;min-height:540px;position:relative;overflow:hidden;background:#8c8f9b;color:#fff}
@@ -170,7 +170,7 @@ legend,.fl label{font-weight:600;font-size:17px;letter-spacing:-.01em}.fl{align-
 .po{display:grid;--s:min(19vw,15svh,124px);white-space:nowrap;line-height:1;font-size:clamp(15px,1.3vw,19px);font-weight:600}.po span{padding-left:.12em}.po b{font-size:var(--s);font-weight:250;letter-spacing:-.055em;line-height:.8;margin:-3px 0 0 -.045em;padding-bottom:.08em}.po b+span{margin:2px 0 4px}
 .hero::after{background:linear-gradient(#0005,#0000 30%,#0000 42%,#0009)}@media(max-width:899px){.hb{flex-direction:column;align-items:flex-start}}
 /* the visits: three equal boxes, words lined up on the left in the middle of each */
-.bxs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}.bxs button{display:grid;place-items:center;min-height:72px;padding:12px 6px;border:1px solid #0004;transition:background .4s,color .4s}.bxs span{text-align:left;font-size:15px;font-weight:600;line-height:1.3;pointer-events:none}.bxs [aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.bxs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}.bxs button{display:grid;place-items:center start;min-height:72px;padding:12px 6px 12px clamp(12px,1.1vw,17px);border:1px solid #0004;transition:background .4s,color .4s}.bxs span{text-align:left;font-size:15px;font-weight:600;line-height:1.3;pointer-events:none}.bxs [aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
 /* the menu: the leaf of the logo, very faint, behind three green lines */
 .top .mn{width:48px;height:48px;padding:0!important;margin-right:-13px}.mn svg{display:block;width:48px;height:48px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;transition:stroke .4s}.top.d .mn:not(.w) svg{stroke:var(--ink)}
 /* boxes of one group are all one size */
