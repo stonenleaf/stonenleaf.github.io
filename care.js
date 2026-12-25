@@ -26,7 +26,7 @@ function careShow() {
   cbox.toggleAttribute('data-empty', !n); $('#cread').hidden = !n || care.read === n && !care.changed;
   $('#cplants').textContent = care.plants.length ? `We can see ${care.plants.join(', ').toLowerCase()}.` : '';
   const list = lines.map(([t, sum, q]) => `${t}${q ? ', ' + q.toLowerCase() : ''}: ${aed(of(sum))}`).join('\n') + `\nVAT, ${PRICES.vat}%: ${aed(of(month) - of(lines.reduce((s, l) => s + l[1], 0)))}`, say = `\n\n${list}\n\n*About ${aed(of(month))} a ${care.year ? 'year' : 'month'}, with VAT*${n ? '\n\nI will attach the photos of my garden here.' : ''}`;
-  $('#cw').href = wa(`Hello stonenleaf, I would like a care plan for my garden.${say}`); $('#cv').href = wa(`Hello stonenleaf, I would like to book a site visit for a care plan.${say}\n\nMy area: \nBest day and time: `);
+  $('#cw').href = wa(`Hello stonenleaf, I would like a care plan for my garden.${say}`); $('#cvisit').href = wa(`Hello stonenleaf, I would like to book a site visit for a care plan.${say}\n\nMy area: \nBest day and time: `);
   $('#cnote').hidden = !n;
 }
 cbox.addEventListener('change', async e => {
