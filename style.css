@@ -202,11 +202,11 @@ legend,.fl label{font-weight:600;font-size:17px;letter-spacing:-.01em}.fl{align-
 @media(min-width:900px){.hb{flex-direction:column;align-items:flex-start;gap:18px}.po{--s:min(13.5svh,124px)}.hero h1{font-size:min(17vw,36svh,max(130px,46svh - 108px))}
 .say{min-height:100svh;max-width:none;display:grid;place-content:center;text-align:center;padding:clamp(84px,11vh,120px) var(--pad)}.say h2{max-width:1560px;text-wrap:balance}}
 /* the picture fills the section on every screen; the title and the three steps lie on top of it */
-.see,.pin{background:#fafaf8}.pin{height:100%!important;--pw:max(100vw,100lvh/1.58);--dr:.08;--iw:calc(100vw - 24px)}.area{bottom:0}
-.area::after{content:"";position:absolute;z-index:3;left:0;right:0;top:0;height:26%;background:linear-gradient(#fafaf8d9 25%,#fafaf88c 60%,#fafaf800);pointer-events:none}
-.band{left:50%;right:auto;bottom:calc(12px + var(--bar,0px));height:auto;width:var(--iw);transform:translateX(-50%);background:#f7f8f4d9;-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)}.bi{width:auto;padding:14px 14px 8px;gap:14px}.bi button{opacity:.55}.bi button.on{opacity:1}
+.see,.pin{background:#fafaf8}.pin{height:100%!important;--pw:max(100vw,100lvh/1.34);--dr:.03;--iw:calc(100vw - 24px)}.area{bottom:0}
+.area::after{content:"";position:absolute;z-index:3;left:0;right:0;top:0;height:21%;background:linear-gradient(#fafaf8b3 30%,#fafaf866 65%,#fafaf800);pointer-events:none}
+.band{left:50%;right:auto;bottom:calc(12px + var(--bar,0px));height:auto;width:var(--iw);transform:translateX(-50%);background:#f7f8f48c;-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)}.bi{width:auto;padding:14px 14px 8px;gap:14px}.bi button{opacity:.8}.bi button.on{opacity:1}
 .hint{bottom:calc(168px + var(--bar,0px))}
-@media(min-width:900px),(min-aspect-ratio:4/5){.pin{--pw:100vw;--dr:.235;--iw:min(max(1080px,48vw),100vw - 2*var(--pad))}.area::after{height:31%;background:linear-gradient(#fafaf8f2 25%,#fafaf8b0 62%,#fafaf800)}
+@media(min-width:900px),(min-aspect-ratio:4/5){.pin{--pw:100vw;--dr:.185;--iw:min(max(1080px,48vw),100vw - 2*var(--pad))}.area::after{height:23%;background:linear-gradient(#fafaf8c4 35%,#fafaf87a 68%,#fafaf800)}
 .band{bottom:calc(28px + var(--bar,0px))}.bi{padding:20px 28px 14px;gap:28px}.band b{font-size:26px}.band span{font-size:16px}.hint{bottom:calc(178px + var(--bar,0px))}}
 .need{color:var(--green);font-weight:700;margin-bottom:12px}
 /* neighbours never share a colour: care plan white, services tinted, stonenleaf white */
