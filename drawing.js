@@ -60,9 +60,10 @@ window.exportDrawing = async ({ set, views = [], title, facts, lines, total, dat
       if (g.kind === 'house' || g.kind === 'furniture') marks.push([g, g.label]); else mark(g);
     });
     x.restore();
-    // walls that are seen are solid, the rest of the outline is only assumed and stays dashed
+    // only walls the photo shows are drawn; a side it does not show stays open and says so
     const n = p.corners.length; x.lineCap = 'square'; x.strokeStyle = INK;
-    p.corners.forEach(([a, b, seen], i) => { const [c, d] = p.corners[(i + 1) % n], long = Math.hypot(c - a, d - b); x.lineWidth = seen ? 11 : 3; x.setLineDash(seen ? [] : [14, 14]); x.beginPath(); x.moveTo(X(a), Y(b)); x.lineTo(X(c), Y(d)); x.stroke(); x.setLineDash([]);
+    p.corners.forEach(([a, b, seen], i) => { const [c, d] = p.corners[(i + 1) % n], long = Math.hypot(c - a, d - b); if (!seen) { if (long * k > 60) { let t = Math.atan2(d - b, c - a); if (Math.abs(t) > Math.PI / 2 + .01) t += Math.PI; x.save(); x.translate(X((a + c) / 2), Y((b + d) / 2)); x.rotate(t); x.fillStyle = '#fff'; x.fillRect(-84, -19, 168, 38); x.say('Not known', 0, 9, 26, 600, GREY, 'center'); x.restore() } return }
+      x.lineWidth = 11; x.beginPath(); x.moveTo(X(a), Y(b)); x.lineTo(X(c), Y(d)); x.stroke();
       if (seen && long * k > 90) { let nx = (d - b) / long, ny = (a - c) / long; const m = [(a + c) / 2 + nx * .05, (b + d) / 2 + ny * .05]; if (within(m)) { nx = -nx; ny = -ny } let turn = Math.atan2(d - b, c - a); if (Math.abs(turn) > Math.PI / 2 + .01) turn += Math.PI; x.save(); x.translate(X((a + c) / 2) + nx * 34, Y((b + d) / 2) + ny * 34); x.rotate(turn); x.fillStyle = '#fff'; x.fillRect(-74, -16, 148, 32); x.say(`about ${long.toFixed(1)} m`, 0, 8, 24, 600, INK, 'center'); x.restore() } });
     x.lineCap = 'butt';
     p.shapes.filter(g => onWall.includes(g.kind)).forEach(g => {
@@ -83,7 +84,7 @@ window.exportDrawing = async ({ set, views = [], title, facts, lines, total, dat
     x.say('The photo was taken from this side', X(p.width / 2), Math.min(H - 130, Y(p.depth) + 62), 24, 400, GREY, 'center');
     let y = 330; const lx = M + 1580, lw = W - M - lx, stepY = Math.min(58, (H - 760) / Math.max(1, key.length));
     key.forEach(([t, c, kind], i) => { x.strokeStyle = INK; x.lineWidth = 2; circle(lx + 20, y - 8, 18, INK); x.say(i + 1, lx + 20, y, 21, 800, '#fff', 'center'); const area = ['lawn', 'paving', 'bed', 'leafy wall', 'wood cladding', 'keep clear', 'pool', 'pond'].includes(kind); x.wrap(area ? t : `${c} × ${t}`, lx + 56, y, 26, lw - 56, INK, 600); y += stepY });
-    x.wrap('Solid walls are seen in the photo, dashed lines are assumed. Sizes and positions are approximate. They come from one photo and must be checked on site before any work starts. Quantities are in the item list.', lx, H - 310, 24, lw, GREY);
+    x.wrap('Only walls the photo shows are drawn. Sides marked not known are outside the photo. Sizes and positions are approximate. They come from one photo and must be checked on site before any work starts. Quantities are in the item list.', lx, H - 310, 24, lw, GREY);
   }
   // a pencil drawing of the finished picture
   function pencil(src) {

@@ -182,6 +182,8 @@ const KEEP = { drip: 'Drip irrigation', wall: 'A leafy wall', keepLawn: 'Keep my
 const costOf = ([, id, , q], s, rich) => q(s, rich) * PRICES[id] + (PRICES[id + '-fixed'] || 0);
 const chip = (type, name, v, t, on, extra) => `<label${extra ? ' class="xtra"' : ''}><input type="${type}" name="${name}" value="${v}"${on ? ' checked' : ''}><span>${t}</span></label>`;
 const was = { how: 'auto', furn: 'yes', dress: 'room', wall: 3, place: 'out', look: 'Oasis', size: 60, love: ['date-palm', 'bougainvillea'], room: [], extra: ['lights', 'path', 'drip'], budget: 25000, level: 2, ...store.get().form };
+// each visit starts in the garden: the photo says if it is indoors, never the last visit
+if (was.place !== 'out') Object.assign(was, { place: 'out', size: 60, budget: 25000 });
 // a long group shows its first few plants, then all of them on a tap
 const more = (n, few) => n > few ? `<button type="button" class="more">Show all ${n}</button>` : '';
 addEventListener('click', e => { if (e.target.className === 'more') e.target.parentNode.dataset.all = 1 });
@@ -215,12 +217,12 @@ const skip = new Set; // what the visitor took out of a suggested design
 let hint = null; // what the service suggests for this photo: a look, plants, and how long the main wall is
 // Asks the service whether the photo is indoors or out and about how big the space is. The visitor can always change it.
 async function readSpace() {
-  const me = run; tag('Reading your space'); $('#wait').hidden = false; $('#tmsg').textContent = 'Reading your space'; let d = null;
+  const me = run; tag('Reading your space'); $('#wait').hidden = false; $('#tmsg').textContent = 'Reading your space'; let d = null; hint = null; $('#show').disabled = true; document.querySelectorAll('[name=place]').forEach(b => b.checked = false); trying?.();
   try { const r = await fetch(PICTURE_SERVICE + '/read', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ visitor: visitor(), photo }) }); d = await r.json(); if (!r.ok) throw Error(d.message || '') }
-  catch (err) { d = null; if (me === run) $('#msg').textContent = (err instanceof TypeError ? '' : err.message) || 'Set the size yourself, then choose what you would like.' }
-  if (me === run) $('#tmsg').textContent = '';
+  catch (err) { d = null; if (me === run) $('#msg').textContent = (err instanceof TypeError ? '' : err.message) || ''; if (me === run) $('#msg').textContent = $('#msg').textContent.trim() + ` ${ASK}` }
+  if (me === run) { $('#show').disabled = false; $('#tmsg').textContent = d ? '' : ASK }
   if (me !== run) return; $('#wait').hidden = true; tag('Your space today'); if (!d) return;
-  if (d.place !== place()) { $(`[name=place][value=${d.place}]`).checked = true; setPlace(d.place) }
+  { const old = f.dataset.place; $(`[name=place][value=${d.place}]`).checked = true; if (old !== d.place) setPlace(d.place) }
   hint = d; if (d.wall) wl.value = d.wall; size.value = nearest(d.size); for (const [v, on] of [['keepLawn', d.lawn], ['keepPaving', d.paving]]) $(`[name=extra][value=${v}]`).checked = !!on;
   fresh(); $('#msg').textContent = `It looks ${d.place === 'in' ? 'indoors' : 'outdoors'}, with about ${SIZES[size.value]} m² to work on. That is our best guess from one photo, so change it if you know better.${read().own.how === 'auto' ? ' We picked plants to suit it.' : ''}`; $('#tmsg').textContent = `It looks ${d.place === 'in' ? 'indoors' : 'outdoors'}, with about ${SIZES[size.value]} m² to work on.`;
 }
@@ -243,7 +245,8 @@ function marker(box, img, btn, before, after) {
 }
 const nearest = n => SIZES.reduce((b, s, i) => Math.abs(s - n) < Math.abs(SIZES[b] - n) ? i : b, 0);
 size.max = SIZES.length - 1; size.value = nearest(was.size);
-const place = () => new FormData(f).get('place') || 'out';
+const told = () => new FormData(f).get('place'), place = () => told() || f.dataset.place || 'out';
+const ASK = 'Is this indoors or outdoors? Choose one, then set the size.';
 function setPlace(p, keep) {
   f.dataset.place = p; [bud.min, bud.max, bud.step] = BUDGETS[p]; bud.value = keep || (p === 'in' ? 6000 : 25000); $('#sizel').textContent = p === 'in' ? 'Size of the room' : 'Space to work on';
 }
@@ -355,7 +358,7 @@ async function sampleSpace(cart) {
 function showBefore() {
   made = null; last = ''; space?.stop(); drawn = null; view1?.(null); view2?.(null); $('#pnow').hidden = cv.hidden = $('#pb').hidden = $('#res').hidden = true; $('#phb').hidden = false; $('#phb').src = photo || 'img/before.webp'; ph.style.aspectRatio = ''; tag(photo ? 'Your space today' : 'A sample garden'); mark1.stop(); mark2.stop(); $('#msg').textContent = $('#tmsg').textContent = ''; trying?.();
 }
-$('#sample').onclick = () => { run++; photo = hint = null; marks = []; showBefore() };
+$('#sample').onclick = () => { run++; $('#show').disabled = false; const ask = !told(); photo = hint = null; marks = []; showBefore(); if (ask) $('[name=place][value=out]').click() };
 $('#tsample').onclick = () => $('#sample').click();
 $('#file').onchange = $('#file2').onchange = async e => {
   const file = e.target.files[0]; if (!file) return; run++;
@@ -441,11 +444,11 @@ async function savePicture(b, pic, name) { const was = b.textContent; b.disabled
 // the picture as it is shown now: before, finished, or at the hour chosen
 const shownNow = (d, bef) => bef.dataset.was ? [d.set.before, 'before'] : [d.now?.full || d.now?.after || d.set.full || d.set.after, d.now?.name || 'picture'];
 // the design as a file for the team
-async function sendDrawing(b, d) {
-  const was = b.textContent, say = b.nextElementSibling; b.disabled = true; b.textContent = 'Drawing it up'; if (d.set.full && !d.set.jobs?.night) say.textContent = 'We add your pictures from dawn to night. About a minute.';
+async function sendDrawing(b, d, say = b.nextElementSibling) {
+  const was = b.textContent; b.disabled = true; b.textContent = 'Drawing it up'; if (d.set.full && !d.set.jobs?.night) say.textContent = 'We add your pictures from dawn to night. About a minute.';
   try {
     const views = await hoursFor(d);
-    if (!window.exportDrawing) await new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js?v=6'; s.onload = y; s.onerror = n; document.head.append(s) });
+    if (!window.exportDrawing) await new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js?v=8'; s.onload = y; s.onerror = n; document.head.append(s) });
     const Q = quote(d.cart), file = await exportDrawing({ set: d.set, views: views.map(([t, p]) => [t, p.after]), title: d.place === 'in' ? 'Room layout' : 'Garden layout', facts: `${d.sample ? 'Sample garden' : 'From the visitor’s photo'}, about ${d.size} m². ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`, lines: [...grouped(Q, l => [[nameOf(l), l.id === 'setup' || !N[l.id][1] ? '' : amount(l.id, l.q), aed(l.sum)]], t => [[t]], (h, l) => [...h, ...l]).flat(), [`VAT, ${PRICES.vat}%`, '', aed(Q.vat)]], total: aed(Q.total),
       data: { format: 'stonenleaf-design-1', made: new Date().toISOString(), place: d.place === 'in' ? 'indoors' : 'outdoors', square_metres: d.size, currency: 'AED', items: Q.lines.map(l => ({ id: l.id, name: nameOf(l), group: KINDS[kindOf(l.id)], quantity: l.q, unit: N[l.id]?.[1] || 'job', price: l.unit, sum: l.sum })), net: Q.net, vat: Q.vat, total: Q.total, keep_clear: JSON.parse(d.marks || '[]'), layout: d.set.plan || null } });
     const f = new File([file], 'stonenleaf-drawing.pdf', { type: 'application/pdf' });
@@ -465,12 +468,15 @@ async function perform(set) {
 // one button goes to the photo as it was and back: it always says what the next tap shows
 const turnTo = (b, was) => { b.dataset.was = was ? 1 : ''; b.textContent = was ? 'After' : 'Before' };
 $('#bef').onclick = e => { const v = !e.target.dataset.was; turnTo(e.target, v); space.before(v); tag(v ? 'Before' : 'After') };
+// the drawing sits beside the picture; its progress is told on the picture itself
+const onTag = t => ({ set textContent(v) { t.textContent = v || 'Drag to look around'; clearTimeout(t.back); if (v === SAVED || /not/.test(v)) t.back = setTimeout(() => { if (t.textContent === v) t.textContent = 'Drag to look around' }, 7000) } });
+$('#ddl').onclick = e => sendDrawing(e.currentTarget, drawn, onTag($('#phn')));
 $('#dl').onclick = e => savePicture(e.currentTarget, ...shownNow(drawn, $('#bef')));
 $('#again').onclick = () => { turnTo($('#bef'), false); view1(drawn); space.set(drawn.set); space.play() };
 cv.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') space.look(-.12); if (e.key === 'ArrowRight') space.look(.12) });
 cv.addEventListener('lost', () => { space = null; showBefore() });
 f.addEventListener('submit', async e => {
-  e.preventDefault(); const me = ++run, o = read(), P = options(o)[o.level]; $('#msg').textContent = ''; $('#show').disabled = true; $('#pb').hidden = true; view1(null); $('#wait').hidden = false;
+  e.preventDefault(); if (!told()) { $('#msg').textContent = ASK; $('#place').scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' }); return } const me = ++run, o = read(), P = options(o)[o.level]; $('#msg').textContent = ''; $('#show').disabled = true; $('#pb').hidden = true; view1(null); $('#wait').hidden = false;
   if (innerWidth < 900) ph.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' });
   try {
     if (!Object.keys(P.cart).length) { made = P }
@@ -508,6 +514,7 @@ const inside = () => place() === 'in', there = n => have && !photo && !inside() 
 const long = () => list !== GROUPS, first = ([id, n, step]) => AREAS.includes(id) || id === 'drip-irrigation' ? Math.max(step, Math.round(n * (photo ? SIZES[size.value] / 90 : 1) / step) * step) : Math.max(n, step), start = i => amt[i[0]] = long() ? 0 : i[1] && first(i);
 function tryCart() { const cart = {}; list.forEach((g, n) => { if ((on.has(n) || long()) && !there(n)) g[2].forEach(([id]) => { if (amt[id]) { cart[id] = amt[id]; const pot = ROOM[id]?.[3]; if (pot) cart[pot] = (cart[pot] || 0) + amt[id] } }) }); return cart }
 trying = () => {
+  document.querySelectorAll('#tplace button').forEach(b => press(b, b.dataset.v === told()));
   const now = [place(), !!photo && photo.length, photo ? size.value : 0].join(); if (now === mode) return;
   const fresh = now.split(',').slice(0, 2).join() !== mode.split(',').slice(0, 2).join(); mode = now;
   if (!fresh) return tryIt();
@@ -516,7 +523,7 @@ trying = () => {
   $('#qt').parentNode.hidden = !long(); $('#qt').value = ''; own.hidden = !photo && !inside(); own.toggleAttribute('data-empty', !photo); if (photo) $('#tph').src = photo; else own.style.removeProperty('--a');
   space2?.stop(); $('#cv2').hidden = $('#tpb').hidden = $('#twait').hidden = true; $('#tph').hidden = false; $('#ttag').textContent = photo ? 'Your space today' : 'Add a photo of your room';
   $('#tfl').textContent = photo ? 'Change my photo' : 'Use my photo'; $('#tsample').hidden = !photo; $('#start').hidden = !!photo || inside();
-  document.querySelectorAll('#tplace button').forEach(b => press(b, b.dataset.v === place())); tryIt();
+  tryIt();
 };
 function tryIt() {
   const cart = tryCart(), Q = quote(cart), n0 = inside();
@@ -538,7 +545,7 @@ $('#items').onclick = e => {
   else on.has(n) ? on.delete(n) : on.add(n); tryIt();
 };
 $('#fromBare').onclick = () => { have = false; tryIt() }; $('#fromHave').onclick = () => { have = true; tryIt() };
-$('#tplace').onclick = e => { const v = e.target.dataset.v; if (v && v !== place()) $(`[name=place][value=${v}]`).click() };
+$('#tplace').onclick = e => { const v = e.target.dataset.v; if (v && v !== told()) $(`[name=place][value=${v}]`).click() };
 // The drawing is always one tap away. If this list has no picture yet, that is made first.
 async function tryDesign(b, say) {
   const cart = tryCart(), key = JSON.stringify(cart) + markKey(), was = b.textContent; say.textContent = ''; let d = photo && shown === key ? drawn2 : null;
@@ -558,6 +565,7 @@ async function tryDesign(b, say) {
 }
 $('#tryx').onclick = async e => { const b = e.currentTarget, d = await tryDesign(b, b.nextElementSibling); if (d) await sendDrawing(b, d) };
 $('#tryshow').onclick = async e => {
+  if (!told()) { $('#tmsg').textContent = ASK; return }
   const me = ++turn, cart = tryCart(), key = JSON.stringify(cart) + markKey(), b = e.currentTarget; b.disabled = true; $('#tmsg').textContent = $('#tsorry').textContent = ''; $('#twait').hidden = false; $('#tpb').hidden = true; view2(null);
   try {
     const set = await stages(w => { if (me === turn) $('#ttag').textContent = w }, askPicture(place(), read().look, cart, SIZES[size.value])); if (me !== turn) return; $('#twait').hidden = true; shown = key; drawn2 = { set, cart, place: place(), size: SIZES[size.value], marks: markKey() };
@@ -568,6 +576,7 @@ $('#tryshow').onclick = async e => {
   finally { b.disabled = false; if (me === turn) { $('#twait').hidden = true; tryIt() } }
 };
 $('#tbef').onclick = e => { const v = !e.target.dataset.was; turnTo(e.target, v); space2.before(v); $('#ttag').textContent = v ? 'Before' : 'After' };
+$('#tddl').onclick = e => sendDrawing(e.currentTarget, drawn2, onTag($('#ttag')));
 $('#tdl').onclick = e => savePicture(e.currentTarget, ...shownNow(drawn2, $('#tbef')));
 $('#tagain').onclick = () => { turnTo($('#tbef'), false); view2(drawn2); space2.set(drawn2.set); space2.play() };
 $('#cv2').addEventListener('keydown', e => { if (e.key === 'ArrowLeft') space2.look(-.12); if (e.key === 'ArrowRight') space2.look(.12) });
