@@ -36,7 +36,7 @@ h1,h2,h3,dt{font-weight:800;letter-spacing:-.045em;line-height:.96;text-wrap:bal
 .arc input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize}.arc input:focus-visible+svg circle{stroke:#fff;stroke-width:4;stroke-dasharray:3 3}
 /* five gardens */
 .col{padding:clamp(96px,14vh,170px) 0 clamp(80px,12vh,140px)}.head{padding:0 var(--pad);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:18px 40px;margin-bottom:clamp(34px,6vh,70px)}.head h2{font-size:clamp(50px,8.6vw,140px)}
-.rail{display:flex;gap:clamp(10px,1.2vw,20px);overflow-x:auto;padding:0 var(--pad) 10px;scroll-snap-type:x proximity;scroll-padding:var(--pad);scrollbar-width:none;cursor:grab}.rail::-webkit-scrollbar{display:none}.rail.drag{cursor:grabbing;scroll-snap-type:none}
+.rail{display:flex;gap:clamp(10px,1.2vw,20px);overflow:auto hidden;overscroll-behavior-x:contain;padding:0 var(--pad) 10px;scroll-snap-type:x proximity;scroll-padding:var(--pad);scrollbar-width:none;cursor:grab}.rail::-webkit-scrollbar{display:none}.rail.drag{cursor:grabbing;scroll-snap-type:none}
 .look{flex:none;width:clamp(270px,34vw,540px);scroll-snap-align:start;position:relative;overflow:hidden;aspect-ratio:3/4;color:#fff;text-align:left}@media(max-width:760px){.look{width:82vw}}
 .look img{width:100%;height:100%;object-fit:cover;transition:transform 1.6s var(--ease);-webkit-user-drag:none}.look:hover img{transform:scale(1.045)}.look::after{content:"";position:absolute;inset:0;background:linear-gradient(#0003,#0000 40%,#0000 75%,#0008)}
 .look b{position:absolute;z-index:1;left:20px;top:18px;font-weight:800;font-size:clamp(58px,7vw,112px);letter-spacing:-.05em;line-height:1}.look span{position:absolute;z-index:1;left:22px;bottom:18px;font-weight:700}
@@ -134,3 +134,4 @@ legend,.fl label{font-weight:600;font-size:17px;letter-spacing:-.01em}.fl{align-
 .pnow{font-weight:600;padding:18px 2px;background:none;color:var(--ink);border-bottom:1px solid #0003}.pnow b{font-weight:700}
 .go,.res .go{margin-right:10px}.ln2{border:1px solid currentColor;background:none!important;color:inherit;padding:15px 27px}.ln2:hover{opacity:.6}.go+.fine:empty,.go~.fine:empty{display:none}
 .rise{opacity:0;transform:translateY(34px);transition:opacity 1.5s var(--ease),transform 1.5s var(--ease)}.rise.in-view{opacity:1;transform:none}
+.look.rise{transform:none}
