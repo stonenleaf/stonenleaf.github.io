@@ -503,7 +503,7 @@ async function sendDrawing(b, d, say = b.nextElementSibling, host) {
   const was = b.textContent, kind = d.set.full && !d.set.jobs?.night ? 'again' : 'file', end = host ? waiting(host, kind) : waiting(say, kind, true); b.disabled = true; b.textContent = 'Drawing it up'; if (d.set.full && !d.set.jobs?.night) say.textContent = 'We add your pictures from dawn to night. About a minute.';
   try {
     const views = await hoursFor(d);
-    if (!window.exportDrawing) await new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js?v=31'; s.onload = y; s.onerror = n; document.head.append(s) });
+    if (!window.exportDrawing) await new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js?v=32'; s.onload = y; s.onerror = n; document.head.append(s) });
     const Q = quote(d.cart), file = await exportDrawing({ set: d.set, views: views.map(([t, p]) => [t, p.after]), title: d.place === 'in' ? 'Room layout' : 'Garden layout', facts: `${d.sample ? 'Sample garden' : 'From the visitor’s photo'}, about ${d.size} m². ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`, lines: [...grouped(Q, l => [[nameOf(l), l.id === 'setup' || !N[l.id][1] ? '' : amount(l.id, l.q), aed(l.sum)]], t => [[t]], (h, l) => [...h, ...l]).flat(), [`VAT, ${PRICES.vat}%`, '', aed(Q.vat)]], total: aed(Q.total),
       data: { format: 'stonenleaf-design-1', made: new Date().toISOString(), place: d.place === 'in' ? 'indoors' : 'outdoors', square_metres: d.size, currency: 'AED', items: Q.lines.map(l => ({ id: l.id, name: nameOf(l), group: KINDS[kindOf(l.id)], quantity: l.q, unit: N[l.id]?.[1] || 'job', price: l.unit, sum: l.sum })), net: Q.net, vat: Q.vat, total: Q.total, keep_clear: JSON.parse(d.marks || '[]'), layout: d.set.plan || null } });
     const f = new File([file], 'stonenleaf-drawing.pdf', { type: 'application/pdf' });
@@ -760,3 +760,7 @@ function birds() {
   }; requestAnimationFrame(run);
 }
 if (!still) { const fly = () => setTimeout(birds, 900); document.readyState === 'complete' ? fly() : addEventListener('load', fly, { once: true }) }
+
+// a keyboard shows where it is on the page; a finger or a mouse does not need it
+addEventListener('keydown', e => { if (!e.metaKey && !e.ctrlKey && !e.altKey) document.documentElement.classList.add('keys') }, true);
+addEventListener('pointerdown', () => document.documentElement.classList.remove('keys'), true);

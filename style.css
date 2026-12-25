@@ -5,7 +5,8 @@ html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
 body{font:400 17px/1.45 NS,Avenir,"Avenir Next",sans-serif;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;overflow-x:clip}
 img{display:block;max-width:100%}a{color:inherit}ul{list-style:none}fieldset{border:0}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
-:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+/* the ring that marks the chosen button is for people using a keyboard, never for touch or mouse */
+:focus-visible{outline:2px solid currentColor;outline-offset:3px}html:not(.keys) :focus-visible{outline:none}
 h1,h2,h3,dt{font-weight:800;letter-spacing:-.045em;line-height:.96;text-wrap:balance}h3,dt{letter-spacing:-.025em}p,dd{text-wrap:pretty}
 .lead{font-size:clamp(18px,1.5vw,23px);line-height:1.38;max-width:28em}
 .go{display:inline-block;background:#fff;color:var(--ink);text-decoration:none;padding:16px 28px;font-weight:700;transition:background .4s,color .4s}.go:hover{background:var(--mist)}.go.k{background:var(--ink);color:#fff}.go.k:hover{background:var(--green)}
@@ -184,7 +185,7 @@ legend,.fl label{font-weight:600;font-size:17px;letter-spacing:-.01em}.fl{align-
 #menu nav{position:relative;padding-bottom:96px}#menu a{position:relative}#menu a[aria-current]{color:#9d9d9d}#menu nav p{position:absolute;left:var(--pad);bottom:calc(28px + env(safe-area-inset-bottom));margin:0;font-size:14px;opacity:.75}
 @media(max-height:560px){.po{display:block;font-size:18px}.po b{font:inherit;letter-spacing:0;margin:0;padding:0}.po span{padding:0;margin:0!important}}
 /* the three bars turn into the cross in the same place; the emblem stands over the menu entries */
-#menu .x{top:14px;right:calc(var(--pad) - 13px);padding:0}#menu .x svg{width:48px;height:48px;margin:0;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round}#menu .x path{transform-origin:22px 22px;vector-effect:non-scaling-stroke;transform:rotate(45deg) scaleX(1.26);animation:x1 .4s var(--ease)}#menu .x path:nth-child(2){opacity:0;transform:none;animation-name:x2}#menu .x path:nth-child(3){transform:rotate(-45deg) scaleX(1.26);animation-name:x3}
+#menu .x{top:14px;right:calc(var(--pad) - 16px);padding:0}#menu .x svg{width:48px;height:48px;margin:0;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round}#menu .x path{transform-origin:22px 22px;vector-effect:non-scaling-stroke;transform:rotate(45deg) scaleX(.94);animation:x1 .4s var(--ease)}#menu .x path:nth-child(2){opacity:0;transform:none;animation-name:x2}#menu .x path:nth-child(3){transform:rotate(-45deg) scaleX(.94);animation-name:x3}
 @keyframes x1{from{transform:translateY(-6px) rotate(0) scaleX(1)}}@keyframes x2{from{opacity:1}}@keyframes x3{from{transform:translateY(6px) rotate(0) scaleX(1)}}
 #menu .em{position:fixed;z-index:3;left:var(--pad);top:20px;width:auto;height:36px}body:has(#menu[open]) .top{opacity:0}
 @media(max-height:700px){#menu nav{padding-top:84px}}
