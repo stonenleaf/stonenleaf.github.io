@@ -196,3 +196,31 @@ legend,.fl label{font-weight:600;font-size:17px;letter-spacing:-.01em}.fl{align-
 /* the title of a section lands just under the top bar, on the way down and on the way up */
 .say,.how,.end{padding-top:clamp(84px,11vh,120px)}.col,.mine{padding-top:clamp(64px,8vh,92px)}
 .birds{position:absolute;z-index:3;left:0;top:0;width:100%;height:72%;pointer-events:none}
+/* on a computer the picture beside the list starts at the very top of its section */
+@media(min-width:900px){.fill .in{top:0;transform:translate(-50%,0)}}
+/* desktop: the opening line and its button stand together on the left, as on the phone */
+@media(min-width:900px){.hb{flex-direction:column;align-items:flex-start;gap:18px}.po{--s:min(13.5svh,124px)}.hero h1{font-size:min(17vw,36svh,max(130px,46svh - 108px))}
+.say{min-height:100svh;max-width:none;display:grid;place-content:center;text-align:center;padding:clamp(84px,11vh,120px) var(--pad)}.say h2{max-width:1560px;text-wrap:balance}}
+/* the picture fills the section on every screen; the title and the three steps lie on top of it */
+.see,.pin{background:#fafaf8}.pin{height:100%!important;--pw:max(100vw,100lvh/1.58);--dr:.08;--iw:calc(100vw - 24px)}.area{bottom:0}
+.area::after{content:"";position:absolute;z-index:3;left:0;right:0;top:0;height:26%;background:linear-gradient(#fafaf8d9 25%,#fafaf88c 60%,#fafaf800);pointer-events:none}
+.band{left:50%;right:auto;bottom:calc(12px + var(--bar,0px));height:auto;width:var(--iw);transform:translateX(-50%);background:#f7f8f4d9;-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)}.bi{width:auto;padding:14px 14px 8px;gap:14px}.bi button{opacity:.55}.bi button.on{opacity:1}
+.hint{bottom:calc(168px + var(--bar,0px))}
+@media(min-width:900px),(min-aspect-ratio:4/5){.pin{--pw:100vw;--dr:.235;--iw:min(max(1080px,48vw),100vw - 2*var(--pad))}.area::after{height:31%;background:linear-gradient(#fafaf8f2 25%,#fafaf8b0 62%,#fafaf800)}
+.band{bottom:calc(28px + var(--bar,0px))}.bi{padding:20px 28px 14px;gap:28px}.band b{font-size:26px}.band span{font-size:16px}.hint{bottom:calc(178px + var(--bar,0px))}}
+.need{color:var(--green);font-weight:700;margin-bottom:12px}
+/* neighbours never share a colour: care plan white, services tinted, stonenleaf white */
+#care,.how{background:var(--paper)}
+/* the garden lettering and "From first sketch to last leaf" are one section, with even space above, between and below */
+.how{padding-top:clamp(96px,14vh,150px);padding-bottom:clamp(96px,14vh,150px)}.how .let{display:block;margin-bottom:clamp(56px,9vh,100px)}
+.how{overflow:clip}.how .let{width:108.2%;max-width:none;margin-left:-3.1%;margin-right:0}
+@media(min-width:900px){.how{min-height:112svh;display:grid;align-content:center;grid-template-columns:minmax(0,1500px);justify-content:center}}
+/* an opened garden fits one desktop screen: title, line and all four notes together */
+@media(min-width:761px){.dv{grid-template-rows:minmax(0,1fr)}.dt{padding:clamp(56px,9vh,110px) var(--pad) clamp(28px,6vh,70px)}.dt::before,.dt::after{content:"";margin:auto}.dt h2{font-size:clamp(56px,min(8.6vw,17vh),150px)}.dt .lead{margin-bottom:clamp(26px,7vh,76px);padding:0}.dt dl{gap:clamp(18px,4vh,40px) clamp(18px,3vw,46px)}}
+/* on a computer an opened garden is a card over the page, almost edge to edge, with the page blurred behind it */
+@media(min-width:900px){#dlg{--gap:clamp(22px,2.6vw,44px);width:calc(100vw - 2*var(--gap));height:calc(100dvh - 2*var(--gap));margin:auto;overflow:hidden;box-shadow:0 24px 80px #0005}#dlg::backdrop{background:#0506054d;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}#dlg .x{position:absolute}
+.dt{padding-top:clamp(40px,7vh,90px);padding-bottom:clamp(24px,5vh,60px)}}
+@media(min-width:900px) and (max-height:720px){.dt{padding-top:26px;padding-bottom:18px}.dt h2{font-size:min(7.2vw,13.5vh)}.dt .lead{margin-bottom:22px}.dt dl{row-gap:16px}.dt dd{font-size:15.5px}}
+/* the menu fades in where it stands, so the page never shows above it; the shadow covers any sliver a phone leaves while its address bar moves */
+#menu{inset:0;margin:0;width:100%;height:100%;min-height:100dvh;box-shadow:0 0 0 60px #050505c4}#menu[open]{animation-name:appear}@keyframes appear{from{opacity:0}}
+.bi button{display:flex;flex-direction:column;justify-content:flex-start}

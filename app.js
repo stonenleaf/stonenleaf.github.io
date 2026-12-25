@@ -97,7 +97,7 @@ const G = [
   ['Dusk', 'sunset', 'Made for long evenings.', [['Setting', 'Placed for the view, the breeze and the short walk from the kitchen.'], ['Shade', 'The sun moves, so we plan the shade. Your seat stays cooler when it matters.'], ['Barbecue', 'Counter space, storage and lighting, all built in. The cook never misses the party.'], ['Hidden lines', 'Power and water belong under the paving. The best cables are the ones you never see.']]],
   ['Night', 'night', 'Light only where it matters.', [['Layers', 'Low for the steps. Up into the palms. Close to the wall, to bring out the stone.'], ['Energy', 'Energy-efficient lights, for more glow and less power.'], ['Control', 'Smart lighting, so the garden is ready for the evening when you are.'], ['Sound', 'Music and light, planned as one, so the mood arrives all at once.']]]];
 const rail = $('#rail'), dlg = $('#dlg'); let moved = 0, down = null;
-rail.innerHTML = G.map((g, i) => `<button class="look" data-i="${i}" aria-label="${g[0]}, see how it is made"><img src="img/g-${g[1]}.webp" alt="" loading="lazy" draggable="false"><b>${g[0]}</b><span>How it is made</span></button>`).join('');
+rail.innerHTML = G.map((g, i) => `<button class="look" data-i="${i}" aria-label="${g[0]}, step inside"><img src="img/g-${g[1]}.webp" alt="" loading="lazy" draggable="false"><b>${g[0]}</b><span>Step inside</span></button>`).join('');
 rail.addEventListener('pointerdown', e => { moved = 0; if (e.pointerType === 'mouse') down = [e.clientX, rail.scrollLeft] });
 addEventListener('pointermove', e => { if (!down) return; moved = e.clientX - down[0]; if (Math.abs(moved) > 6) rail.classList.add('drag'); rail.scrollLeft = down[1] - moved });
 addEventListener('pointerup', () => { down = null; rail.classList.remove('drag') });
@@ -106,7 +106,8 @@ rail.addEventListener('click', e => {
   dlg.innerHTML = `<button class="x" aria-label="Close"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m4 4 12 12M16 4 4 16"/></svg></button><div class="dv"><img src="img/g-${g[1]}.webp" alt="The garden at ${g[0].toLowerCase()}"><div class="dt"><h2>${g[0]}</h2><p class="lead">${g[2]}</p><dl>${g[3].map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join('')}</dl></div></div>`;
   dlg.showModal(); document.body.style.overflow = 'hidden'; dlg.querySelector('.x').onclick = () => dlg.close();
 });
-dlg.addEventListener('close', () => document.body.style.overflow = '');
+dlg.addEventListener('close', () => document.body.style.overflow = ''); // a click on the blurred page around the card closes it
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close() });
 
 /* ---------- see it before we build it ---------- */
 const see = $('.see'), sheet = $('#sheet'), area = $('#area'), bandCols = [...$('.bi').children];
@@ -207,22 +208,21 @@ const chair = k => k in SEATS && k !== 'pshelf' || k in ROOMSEATS;
 const KEEP = { drip: 'Drip irrigation', wall: 'A leafy wall', keepLawn: 'Keep my lawn', keepPaving: 'Keep my paving' };
 const costOf = ([, id, , q], s, rich) => q(s, rich) * PRICES[id] + (PRICES[id + '-fixed'] || 0);
 const chip = (type, name, v, t, on, extra) => `<label${extra ? ' class="xtra"' : ''}><input type="${type}" name="${name}" value="${v}"${on ? ' checked' : ''}><span>${t}</span></label>`;
-const was = { how: 'auto', furn: 'yes', dress: 'room', wall: 3, place: 'out', look: 'Oasis', size: 60, love: ['date-palm', 'bougainvillea'], room: [], extra: ['lights', 'path', 'drip'], budget: 25000, level: 2, ...store.get().form };
-// each visit starts in the garden: the photo says if it is indoors, never the last visit
-if (was.place !== 'out') Object.assign(was, { place: 'out', size: 60, budget: 25000 });
+// nothing is chosen for the visitor, on a first visit or a later one: only the sliders have a starting point
+const was = { wall: 3, size: 60, budget: 25000 };
 // a long group shows its first few plants, then all of them on a tap
 const more = (n, few) => n > few ? `<button type="button" class="more">Show all ${n}</button>` : '';
 addEventListener('click', e => { if (e.target.className === 'more') e.target.parentNode.dataset.all = 1 });
-const LEVELS = [['Light touch', .4], ['Fuller', .7], ['Complete', 1]], groups = (all, name, on) => { const by = {}; for (const k in all) (by[all[k][2]] ||= []).push(k); return Object.entries(by).map(([g, l], i) => `<details class="pk"${l.some(k => on.includes(k)) ? ' open' : ''}><summary>${g}<i>${l.length}</i></summary><div class="chips">${l.map((k, i) => chip('checkbox', name, k, all[k][0], on.includes(k), i > 8 && !on.includes(k))).join('')}${more(l.length, 9)}</div></details>`).join('') };
-$('#looks').innerHTML = Object.keys(LOOKS).map(k => `<label><input type="radio" name="look" value="${k}"${k === was.look ? ' checked' : ''}><span><img src="img/k-${k.toLowerCase()}.webp" alt="">${k}</span></label>`).join('');
-$('#place').innerHTML = [['out', 'Outdoors'], ['in', 'Indoors']].map(([v, t]) => chip('radio', 'place', v, t, v === was.place)).join('');
-$('#room').innerHTML = groups(ROOM, 'room', was.room);
-$('#trees').innerHTML = groups(TREES, 'love', was.love);
-$('#love').innerHTML = groups(FLOWERS, 'love', was.love);
-$('#how').innerHTML = [['auto', 'Suggested design'], ['own', 'I will choose']].map(([v, t]) => chip('radio', 'how', v, t, v === was.how)).join('');
-$('#dress').innerHTML = [['room', 'The whole room'], ['wall', 'One leafy wall']].map(([v, t]) => chip('radio', 'dress', v, t, v === was.dress)).join('');
-$('#xs').innerHTML = Object.entries(SETS).map(([p, l]) => `<div class="${p}">${l.map(([t, all]) => `${t ? `<p class="hd">${t}</p>` : ''}${t === 'Furniture' ? `<div class="chips duo furn">${[['yes', 'With furniture'], ['no', 'Without']].map(([v, n]) => chip('radio', 'furn-' + p, v, n, v === was.furn)).join('')}</div>` : ''}<div class="chips${t === 'Furniture' ? ' seats' : ''}">${Object.entries(all).map(([k, a]) => chip('checkbox', 'extra', k, `${a[0]}<small></small>`, was.extra.includes(k))).join('')}</div>`).join('')}</div>`).join('');
-$('#xk').innerHTML = Object.entries(KEEP).map(([k, t]) => chip('checkbox', 'extra', k, t, was.extra.includes(k))).join('');
+const LEVELS = [['Light touch', .4], ['Fuller', .7], ['Complete', 1]], groups = (all, name) => { const by = {}; for (const k in all) (by[all[k][2]] ||= []).push(k); return Object.entries(by).map(([g, l], i) => `<details class="pk"><summary>${g}<i>${l.length}</i></summary><div class="chips">${l.map((k, i) => chip('checkbox', name, k, all[k][0], false, i > 8)).join('')}${more(l.length, 9)}</div></details>`).join('') };
+$('#looks').innerHTML = Object.keys(LOOKS).map(k => `<label><input type="radio" name="look" value="${k}"><span><img src="img/k-${k.toLowerCase()}.webp" alt="">${k}</span></label>`).join('');
+$('#place').innerHTML = [['out', 'Outdoors'], ['in', 'Indoors']].map(([v, t]) => chip('radio', 'place', v, t)).join('');
+$('#room').innerHTML = groups(ROOM, 'room');
+$('#trees').innerHTML = groups(TREES, 'love');
+$('#love').innerHTML = groups(FLOWERS, 'love');
+$('#how').innerHTML = [['auto', 'Suggested design'], ['own', 'I will choose']].map(([v, t]) => chip('radio', 'how', v, t)).join('');
+$('#dress').innerHTML = [['room', 'The whole room'], ['wall', 'One leafy wall']].map(([v, t]) => chip('radio', 'dress', v, t)).join('');
+$('#xs').innerHTML = Object.entries(SETS).map(([p, l]) => `<div class="${p}">${l.map(([t, all]) => `${t ? `<p class="hd">${t}</p>` : ''}${t === 'Furniture' ? `<div class="chips duo furn">${[['yes', 'With furniture'], ['no', 'Without']].map(([v, n]) => chip('radio', 'furn-' + p, v, n)).join('')}</div>` : ''}<div class="chips${t === 'Furniture' ? ' seats' : ''}">${Object.entries(all).map(([k, a]) => chip('checkbox', 'extra', k, `${a[0]}<small></small>`)).join('')}</div>`).join('')}</div>`).join('');
+$('#xk').innerHTML = Object.entries(KEEP).map(([k, t]) => chip('checkbox', 'extra', k, t)).join('');
 // finds a plant by name in a long list, and opens only the groups that hold it
 function finder(input, box, item, group) {
   input.oninput = () => {
@@ -249,8 +249,8 @@ async function readSpace() {
   if (me === run) { $('#show').disabled = false; $('#tmsg').textContent = d ? '' : ASK }
   if (me !== run) return; $('#wait').hidden = true; tag('Your space today'); if (!d) return;
   { const old = f.dataset.place; $(`[name=place][value=${d.place}]`).checked = true; if (old !== d.place) setPlace(d.place) }
-  hint = d; if (d.wall) wl.value = d.wall; size.value = nearest(d.size); for (const [v, on] of [['keepLawn', d.lawn], ['keepPaving', d.paving]]) $(`[name=extra][value=${v}]`).checked = !!on;
-  fresh(); $('#msg').textContent = `It looks ${d.place === 'in' ? 'indoors' : 'outdoors'}, with about ${SIZES[size.value]} m² to work on. That is our best guess from one photo, so change it if you know better.${read().own.how === 'auto' ? ' We picked plants to suit it.' : ''}`; $('#tmsg').textContent = `It looks ${d.place === 'in' ? 'indoors' : 'outdoors'}, with about ${SIZES[size.value]} m² to work on.`;
+  hint = d; if (d.wall) wl.value = d.wall; size.value = nearest(d.size);
+  fresh(); $('#msg').textContent = `It looks ${d.place === 'in' ? 'indoors' : 'outdoors'}, with about ${SIZES[size.value]} m² to work on. That is our best guess from one photo, so change it if you know better.${d.place === 'out' && (d.lawn || d.paving) ? ` There is already ${[d.lawn && 'a lawn', d.paving && 'paving'].filter(Boolean).join(' and ')}: choose to keep it under “What stays”.` : ''}`; $('#tmsg').textContent = `It looks ${d.place === 'in' ? 'indoors' : 'outdoors'}, with about ${SIZES[size.value]} m² to work on.`;
 }
 // The visitor draws around what must stay clear, such as a door or a cupboard, on their own photo. Points run from 0 to 1.
 let marks = []; const markers = [], markKey = () => JSON.stringify(marks);
@@ -279,10 +279,16 @@ function setPlace(p, keep) {
 setPlace(place(), was.budget); wl.value = was.wall;
 const WALL = { in: 2.4, out: 2 }, wallArea = o => Math.max(1, Math.round(o.wall * WALL[o.place]));
 const read = () => {
-  const d = new FormData(f), p = place(), auto = d.get('how') !== 'own', h = auto && hint?.place === p ? hint : null, furn = d.get('furn-' + p) || 'yes', mine = k => k in KEEP ? p === 'out' : SETS[p].some(([, all]) => k in all), extra = d.getAll('extra');
-  const own = { how: auto ? 'auto' : 'own', furn, dress: d.get('dress'), wall: +wl.value, look: d.get('look'), love: d.getAll('love'), room: d.getAll('room') };
+  const d = new FormData(f), p = place(), auto = d.get('how') !== 'own', h = auto && hint?.place === p ? hint : null, furn = d.get('furn-' + p) || '', mine = k => k in KEEP ? p === 'out' : SETS[p].some(([, all]) => k in all), extra = d.getAll('extra');
+  const own = { how: d.get('how') || '', furn, dress: d.get('dress'), wall: +wl.value, look: d.get('look'), love: d.getAll('love'), room: d.getAll('room') };
   const wants = p === 'in' ? own.dress === 'wall' : extra.includes('wall'); f.dataset.how = own.how; f.dataset.furn = furn; $('#wlf').hidden = !wants;
-  return { place: p, look: auto ? h?.look || 'Oasis' : own.look, size: SIZES[size.value], love: auto ? [...(h?.trees || []), ...(h?.flowers || [])] : own.love, room: auto ? h?.room || [] : own.room, wall: wants ? own.wall : 0, extra, now: extra.filter(k => mine(k) && (furn === 'yes' || !chair(k))), furn: furn === 'yes', ideas: h && { features: h.features || [], lights: h.lights || [], furniture: h.furniture || [], surfaces: h.surfaces || [], wall: h.wall || 0 }, skip: [...skip], budget: +bud.value, level: +(d.get('level') ?? was.level), own };
+  return { place: p, look: auto ? h?.look || 'Oasis' : own.look || 'Oasis', size: SIZES[size.value], love: auto ? [...(h?.trees || []), ...(h?.flowers || [])] : own.love, room: auto ? h?.room || [] : own.room, wall: wants ? own.wall : 0, extra, now: extra.filter(k => mine(k) && (furn !== 'no' || !chair(k))), furn: furn === 'yes', ideas: h && { features: h.features || [], lights: h.lights || [], furniture: h.furniture || [], surfaces: h.surfaces || [], wall: h.wall || 0 }, skip: [...skip], budget: +bud.value, level: +(d.get('level') ?? 2), own };
+};
+// what still has to be chosen before there is a price or a picture: the first box to point at, and the words for it
+const missing = level => {
+  const d = new FormData(f), p = place(), how = d.get('how');
+  return [[told(), '#place', ASK], [how, '#how', 'Choose a suggested design, or choose everything yourself.'], [p !== 'in' || d.get('look') || how !== 'own', '#looks', 'Choose a look for your garden.'],
+    [!level || d.get('level'), '#level', 'Choose one of the three ways to do it.']].find(([ok]) => !ok);
 };
 
 // Three ways to do the same space: part of the way, further, and everything that fits the budget.
@@ -390,7 +396,7 @@ $('#file').onchange = $('#file2').onchange = async e => {
   const file = e.target.files[0]; if (!file) return; run++;
   try {
     const b = await createImageBitmap(file, { imageOrientation: 'from-image' }), k = Math.min(1, 1600 / Math.max(b.width, b.height)), c = flat(b, Math.round(b.width * k), Math.round(b.height * k));
-    photo = c.toDataURL('image/jpeg', .86); hint = null; marks = []; showBefore(); ph.style.aspectRatio = `${c.width}/${c.height}`; $('#own').style.setProperty('--a', c.width / c.height); if (PICTURE_SERVICE) readSpace(); else { tag('Your photo. Price only for now'); $('#msg').textContent = 'Pictures of your own space are not switched on yet. You can still see the price, or use the sample to see it in 3D.' }
+    photo = window.photo_ = c.toDataURL('image/jpeg', .86); lensOf = await readLens(file); hint = null; marks = []; showBefore(); ph.style.aspectRatio = `${c.width}/${c.height}`; $('#own').style.setProperty('--a', c.width / c.height); if (PICTURE_SERVICE) readSpace(); else { tag('Your photo. Price only for now'); $('#msg').textContent = 'Pictures of your own space are not switched on yet. You can still see the price, or use the sample to see it in 3D.' }
   } catch { $('#msg').textContent = $('#tmsg').textContent = 'That photo would not open. Please try a JPG or PNG.' }
   e.target.value = '';
 };
@@ -405,8 +411,8 @@ $('#extra').addEventListener('change', e => { const k = e.target.value; if (e.ta
 // the smallest budget that covers everything asked for
 function enough(o) { const s = o.place === 'in' ? 250 : 1000; for (let b = o.budget + s; b <= 200000; b = Math.ceil(b * 1.06 / s) * s) if (!plan({ ...o, budget: b }).missed.length) return b; return 0 }
 function fits(o, P) {
-  nowIn = P.cart; const rich = o.own.how === 'auto', out = o.place !== 'in', sets = SETS[o.place].map(l => l[1]);
-  for (const all of sets) for (const k in all) { const l = box(k).parentNode, no = o.size < all[k][2]; l.classList.toggle('no', no); l.classList.toggle('inc', !!P.cart[all[k][1]] && !o.extra.includes(k)); l.querySelector('small').textContent = no ? `needs ${all[k][2]} m²` : aed(costOf(all[k], o.size, rich)) }
+  nowIn = missing() ? {} : P.cart; const rich = o.own.how !== 'own', out = o.place !== 'in', sets = SETS[o.place].map(l => l[1]);
+  for (const all of sets) for (const k in all) { const l = box(k).parentNode, no = o.size < all[k][2]; l.classList.toggle('no', no); l.classList.toggle('inc', !missing() && !!P.cart[all[k][1]] && !o.extra.includes(k)); l.querySelector('small').textContent = no ? `needs ${all[k][2]} m²` : aed(costOf(all[k], o.size, rich)) }
   const tight = P.tight.map(k => o.size < ALL[k][2] ? `${ALL[k][0]} needs about ${ALL[k][2]} m². This space is ${o.size} m².` : `${ALL[k][0]} does not fit beside the rest in ${o.size} m².`), more = P.missed.length ? enough(o) : 0;
   const said = [...tight, ...(P.missed.length ? [`Not in this budget: ${P.missed.map(k => (N[k][2] || N[k][0]).toLowerCase()).join(', ')}.`] : [])].join(' ');
   document.querySelectorAll('.nofit').forEach(e => e.remove()); $('#fitmsg').textContent = said;
@@ -418,9 +424,9 @@ function fits(o, P) {
 }
 $('#quick').onclick = e => { const b = e.target.closest('button'); if (!b) return; const at = $('#quick').scrollLeft; toggle(b.dataset.k); $('#quick').scrollLeft = at };
 function fresh() {
-  range(); const o = read(), P = options(o); fits(o, P[2]); $('#budo').textContent = aed(o.budget); handles.forEach(h => h()); $('#sizeo').textContent = o.size + ' m²'; $('#wlo').textContent = wl.value + ' m';
-  $('#level').innerHTML = LEVELS.map(([t], i) => { const Q = quote(P[i].cart), names = Q.lines.filter(l => N[l.id] && l.id !== 'drip-fixed').filter(l => !(l.id in POTS)).map(l => `${UNIT[N[l.id][1]] ? amount(l.id, l.q) : l.q + ' ×'} ${(N[l.id][2] || N[l.id][0]).toLowerCase()}`); return `<label><input type="radio" name="level" value="${i}"${i === o.level ? ' checked' : ''}><span><b>${t}</b><em>${Q.lines.length ? aed(Q.total) : 'Above this budget'}</em><small>${names.slice(0, 4).join(', ')}${names.length > 4 ? ' and more' : ''}</small></span></label>` }).join('');
-  { const { own, ideas, now, skip: _, ...rest } = o; store.set({ form: { ...rest, ...own } }) } if (made) price(); trying?.();
+  range(); const o = read(), P = options(o), wait = missing(), picked = new FormData(f).get('level'); fits(o, P[2]); $('#budo').textContent = aed(o.budget); handles.forEach(h => h()); $('#sizeo').textContent = o.size + ' m²'; $('#wlo').textContent = wl.value + ' m';
+  $('#level').innerHTML = LEVELS.map(([t], i) => { const Q = quote(P[i].cart), names = Q.lines.filter(l => N[l.id] && l.id !== 'drip-fixed').filter(l => !(l.id in POTS)).map(l => `${UNIT[N[l.id][1]] ? amount(l.id, l.q) : l.q + ' ×'} ${(N[l.id][2] || N[l.id][0]).toLowerCase()}`); return `<label><input type="radio" name="level" value="${i}"${String(i) === picked ? ' checked' : ''}><span><b>${t}</b><em>${wait ? '' : Q.lines.length ? aed(Q.total) : 'Above this budget'}</em><small>${wait ? ['Part of your budget', 'Most of your budget', 'All that fits your budget'][i] : names.slice(0, 4).join(', ')}${!wait && names.length > 4 ? ' and more' : ''}</small></span></label>` }).join('');
+  if (made) price(); trying?.();
 }
 // A slider moves only when its handle is dragged. The handle follows the finger slowly, so an amount is easy to land on. A stray tap or a scroll changes nothing.
 const slider = (r, moved) => {
@@ -438,11 +444,17 @@ const slider = (r, moved) => {
 }, handles = [size, bud, wl].map(r => slider(r, () => fresh()));
 fresh();
 f.addEventListener('change', e => { if (e.target.id === 'file' || e.target === bud || e.target === size || e.target === wl || e.target.type === 'search') return; if (e.target.value === 'wall' && place() === 'in') bud.value = Math.max(+bud.value, Math.min(+bud.max, Math.ceil(quote(plan({ ...read(), budget: 1e6 }).cart).total / 250) * 250)); if (e.target.name === 'place') { setPlace(place()); if (!photo) size.value = nearest(place() === 'in' ? 15 : 60); if (!photo) showBefore() } const v = e.target.name === 'level' && e.target.value; fresh(); if (v) $(`[name=level][value="${v}"]`).focus({ preventScroll: true }) });
+// shows what is still to choose: goes there and says it beside the choices until one is made
+function point(at, say) {
+  const box = $(at); f.querySelectorAll('.need').forEach(e => e.remove()); const p = document.createElement('p'); p.className = 'need'; p.setAttribute('role', 'alert'); p.textContent = say; box.before(p);
+  box.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' }); box.querySelector('input')?.focus({ preventScroll: true }); const off = () => { p.remove(); $('#msg').textContent = '' }; box.addEventListener('change', off, { once: true });
+}
 function price() {
-  const o = read(), P = options(o)[o.level], Q = quote(P.cart), ok = Q.lines.length > 0; $('#res').hidden = false; $('#rw').hidden = !ok;
+  const o = read(), P = options(o)[o.level]; let left = []; if (drawn?.set.less?.length && drawn.asked === JSON.stringify(P.cart) && (drawn.marks || '[]') === markKey()) { P.cart = drawn.cart; left = whyLess(drawn.set.less) }
+  const Q = quote(P.cart), ok = Q.lines.length > 0; $('#res').hidden = false; $('#rw').hidden = !ok;
   $('#rh').textContent = ok ? aed(Q.total) : 'A little more, please';
   $('#rp').textContent = ok ? `Approximate, with VAT, for everything in this list. Your budget: ${aed(o.budget)}.${o.level === 2 && !P.missed.length && Q.total < o.budget * .85 ? o.place === 'in' || o.own.how !== 'auto' ? ' That is all this space needs.' : ' There is room in your budget for a pool, a pond or bigger ideas.' : ''}` : 'This budget does not cover the first item yet. Move it up and try again.';
-  $('#rl').innerHTML = ok ? linesHTML(Q) + (P.missed.length ? `<p class="no">Not in this budget: ${P.missed.map(k => (N[k][2] || N[k][0]).toLowerCase()).join(', ')}.</p>` : '') + (P.tight?.length ? `<p class="no">Not in this space: ${P.tight.map(k => ALL[k][0].toLowerCase()).join(', ')}.</p>` : '') : '';
+  $('#rl').innerHTML = ok ? linesHTML(Q) + (P.missed.length ? `<p class="no">Not in this budget: ${P.missed.map(k => (N[k][2] || N[k][0]).toLowerCase()).join(', ')}.</p>` : '') + (P.tight?.length ? `<p class="no">Not in this space: ${P.tight.map(k => ALL[k][0].toLowerCase()).join(', ')}.</p>` : '') + left.map(t => `<p class="no">${t}</p>`).join('') : '';
   $('#rf').textContent = ok ? 'The price follows this list, not the picture. We confirm it after a visit.' + (o.place === 'in' ? (P.cart['green-wall'] ? ` The leafy wall is up to ${WALL.in} m high.` : '') + ' Each plant comes potted and placed.' : (o.wall ? ` The leafy wall is ${WALL.out} m high.` : '') + ' Removing what is there now, raised walls and lawn sprinklers are not included.') : '';
   $('#rw').href = wa(`Hello stonenleaf, I pictured my space.\n${o.place === 'in' ? 'Indoors' : o.own.how === 'auto' ? 'Suggested design' : `Look: ${o.look}`}. Space: about ${o.size} m². ${LEVELS[o.level][0]}. Budget: ${aed(o.budget)}.\n\n${linesText(Q)}\n\nI will attach my drawing and pictures here.`);
   const same = !!drawn && JSON.stringify(drawn.cart) === JSON.stringify(P.cart) && (drawn.marks || '[]') === markKey(); $('#rx').hidden = !same; $('#pnow').hidden = !ok; $('#pnow').dataset.go = drawn && !same ? 1 : ''; $('#pnow').innerHTML = `<b>${aed(Q.total)}</b><span>${drawn && !same ? 'Show me the new one' : 'See every line'}</span>`;
@@ -453,8 +465,23 @@ function price() {
 const drawnBefore = new Map;
 function askPicture(place, look, items, size, from = photo) { const keep = from === photo ? marks : [], k = [place, look, JSON.stringify(items), from.length, from.slice(-60), JSON.stringify(keep)].join(); if (!drawnBefore.has(k)) { const job = newPicture(place, look, items, size, from, keep); drawnBefore.set(k, job); job.catch(() => drawnBefore.delete(k)) } return drawnBefore.get(k) }
 async function newPicture(place, look, items, size, photo, marks) {
-  const mine = photo, d = await service('picture', { photo, place, look, items, size, marks }); const [a, z, b, y] = await Promise.all([d.picture, d.depth, mine, d.beforeDepth].map(pic)), W = 1024, H = Math.round(W * a.height / a.width), h = Math.round(600 * H / W);
-  return { full: d.picture, after: flat(a, W, H), before: flat(b, W, H), depth: flat(z, 600, h), beforeDepth: flat(y, 600, h), plan: d.plan };
+  const mine = photo, d = await service('picture', { photo, place, look, items, size, marks, ...(photo === window.photo_ && lensOf ? { lens: lensOf } : {}) }); const [a, z, b, y] = await Promise.all([d.picture, d.depth, mine, d.beforeDepth].map(pic)), W = 1024, H = Math.round(W * a.height / a.width), h = Math.round(600 * H / W);
+  return { full: d.picture, after: flat(a, W, H), before: flat(b, W, H), depth: flat(z, 600, h), beforeDepth: flat(y, 600, h), plan: d.plan, less: d.less || [] };
+}
+// What had to be smaller or stay out, because a door opens there or the visitor marked the space. The list and the price follow the picture.
+const lessOf = (cart, less) => { const c = { ...cart }; for (const { id, number } of less || []) if (c[id]) { if (number) c[id] = Math.min(c[id], number); else delete c[id] } return c };
+const whyLess = less => (less || []).filter(l => N[l.id]).map(l => `${l.number ? `${N[l.id][0]}: now ${amount(l.id, l.number)}` : `Left out: ${N[l.id][0].toLowerCase()}`}. ${l.why.replace(/[.\s]*$/, '')}.`);
+// how wide the camera sees, from the photo file itself: the 35 mm focal length, or 0. Nothing else is read from it.
+let lensOf = 0; window.photo_ = '';
+async function readLens(file) {
+  try {
+    const v = new DataView(await file.slice(0, 262144).arrayBuffer()); if (v.getUint16(0) !== 0xFFD8) return 0;
+    for (let i = 2; i < v.byteLength - 12;) {
+      const kind = v.getUint16(i), long = v.getUint16(i + 2); if (kind !== 0xFFE1 || v.getUint32(i + 4) !== 0x45786966) { if (kind >> 8 !== 0xFF || kind === 0xFFDA) return 0; i += 2 + long; continue }
+      const o = i + 10, le = v.getUint16(o) === 0x4949, u2 = p => v.getUint16(p, le), u4 = p => v.getUint32(p, le), find = (at, tag) => { const n = u2(at); for (let k = 0; k < n; k++) if (u2(at + 2 + k * 12) === tag) return at + 2 + k * 12; return 0 };
+      const sub = find(o + u4(o + 4), 0x8769), mm = sub && find(o + u4(sub + 8), 0xA405), f = mm ? u2(mm + 8) : 0; return f >= 10 && f <= 120 ? f : 0;
+    }
+  } catch { } return 0;
 }
 // it takes about 40 seconds, so say what is happening
 const stages = (say, job) => {
@@ -473,7 +500,7 @@ async function sendDrawing(b, d, say = b.nextElementSibling, host) {
   const was = b.textContent, kind = d.set.full && !d.set.jobs?.night ? 'again' : 'file', end = host ? waiting(host, kind) : waiting(say, kind, true); b.disabled = true; b.textContent = 'Drawing it up'; if (d.set.full && !d.set.jobs?.night) say.textContent = 'We add your pictures from dawn to night. About a minute.';
   try {
     const views = await hoursFor(d);
-    if (!window.exportDrawing) await new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js?v=20'; s.onload = y; s.onerror = n; document.head.append(s) });
+    if (!window.exportDrawing) await new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js?v=23'; s.onload = y; s.onerror = n; document.head.append(s) });
     const Q = quote(d.cart), file = await exportDrawing({ set: d.set, views: views.map(([t, p]) => [t, p.after]), title: d.place === 'in' ? 'Room layout' : 'Garden layout', facts: `${d.sample ? 'Sample garden' : 'From the visitor’s photo'}, about ${d.size} m². ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`, lines: [...grouped(Q, l => [[nameOf(l), l.id === 'setup' || !N[l.id][1] ? '' : amount(l.id, l.q), aed(l.sum)]], t => [[t]], (h, l) => [...h, ...l]).flat(), [`VAT, ${PRICES.vat}%`, '', aed(Q.vat)]], total: aed(Q.total),
       data: { format: 'stonenleaf-design-1', made: new Date().toISOString(), place: d.place === 'in' ? 'indoors' : 'outdoors', square_metres: d.size, currency: 'AED', items: Q.lines.map(l => ({ id: l.id, name: nameOf(l), group: KINDS[kindOf(l.id)], quantity: l.q, unit: N[l.id]?.[1] || 'job', price: l.unit, sum: l.sum })), net: Q.net, vat: Q.vat, total: Q.total, keep_clear: JSON.parse(d.marks || '[]'), layout: d.set.plan || null } });
     const f = new File([file], 'stonenleaf-drawing.pdf', { type: 'application/pdf' });
@@ -501,7 +528,7 @@ $('#again').onclick = () => { turnTo($('#bef'), false); view1(drawn); space.set(
 cv.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') space.look(-.12); if (e.key === 'ArrowRight') space.look(.12) });
 cv.addEventListener('lost', () => { space = null; showBefore() });
 f.addEventListener('submit', async e => {
-  e.preventDefault(); if (!told()) { $('#msg').textContent = ASK; $('#place').scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' }); return } const me = ++run, o = read(), P = options(o)[o.level]; $('#msg').textContent = ''; $('#show').disabled = true; $('#pb').hidden = true; view1(null); $('#wait').dataset.k = 'picture'; $('#wait').hidden = false;
+  e.preventDefault(); const need = missing(true); if (need) { $('#msg').textContent = need[2]; point(need[1], need[2]); return } const me = ++run, o = read(), P = options(o)[o.level]; $('#msg').textContent = ''; $('#show').disabled = true; $('#pb').hidden = true; view1(null); $('#wait').dataset.k = 'picture'; $('#wait').hidden = false;
   if (innerWidth < 900) ph.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' });
   try {
     if (!Object.keys(P.cart).length) { made = P }
@@ -514,7 +541,7 @@ f.addEventListener('submit', async e => {
     }
     else if (!PICTURE_SERVICE) { await nap(900); made = P; tag('Your photo. Price only for now'); $('#msg').textContent = 'Your price is below. Pictures of your own space are not switched on yet. Use the sample to see it in 3D.' }
     else {
-      const set = await stages(w => { if (me === run) tag(w) }, askPicture(o.place, o.look, P.cart, o.size)); if (me !== run) return; await perform(set); made = P; drawn = { set, cart: P.cart, place: o.place, size: o.size, marks: markKey() }; view1(drawn); markers.forEach(f => f());
+      const set = await stages(w => { if (me === run) tag(w) }, askPicture(o.place, o.look, P.cart, o.size)); if (me !== run) return; await perform(set); made = P; drawn = { set, asked: JSON.stringify(P.cart), cart: lessOf(P.cart, set.less), place: o.place, size: o.size, marks: markKey() }; view1(drawn); markers.forEach(f => f());
     }
   } catch (err) { if (me !== run) return; made = P; tag(sorry(err)); retry(ph, err, () => f.requestSubmit()); $('#msg').textContent = sorry(err) + ' Your price is below.' }
   finally { $('#wait').hidden = true; $('#show').disabled = false }
@@ -577,7 +604,7 @@ async function tryDesign(b, say) {
   if (!d) {
     b.disabled = true; b.textContent = 'Drawing it up'; say.textContent = 'This takes about a minute.'; const end = waiting(say, 'picture', true);
     try {
-      if (photo) { await $('#tryshow').onclick({ currentTarget: $('#tryshow') }); d = shown === key ? drawn2 : null }
+      if (photo) { await $('#tryshow').onclick({ currentTarget: $('#tryshow') }); d = drawn2 && shown === JSON.stringify(tryCart()) + markKey() ? drawn2 : null }
       else {
         const now = have ? (await sampleSpace({ 'natural-lawn': 1, 'porcelain-paving': 1 })).after : flat(await img('before'), 1200, 1600); let set;
         try { if (!PICTURE_SERVICE) throw 0; set = await askPicture('out', 'Oasis', cart, 90, now.toDataURL('image/jpeg', .92)) } catch { set = await sampleSpace({ ...cart, ...(have ? { 'natural-lawn': 1, 'porcelain-paving': 1 } : {}) }) }
@@ -593,7 +620,7 @@ $('#tryshow').onclick = async e => {
   if (!told()) { $('#tmsg').textContent = ASK; return }
   const me = ++turn, cart = tryCart(), key = JSON.stringify(cart) + markKey(), b = e.currentTarget; b.disabled = true; $('#tmsg').textContent = $('#tsorry').textContent = ''; $('#twait').dataset.k = 'picture'; $('#twait').hidden = false; $('#tpb').hidden = true; view2(null);
   try {
-    const set = await stages(w => { if (me === turn) $('#ttag').textContent = w }, askPicture(place(), read().look, cart, SIZES[size.value])); if (me !== turn) return; $('#twait').hidden = true; shown = key; drawn2 = { set, cart, place: place(), size: SIZES[size.value], marks: markKey() };
+    const set = await stages(w => { if (me === turn) $('#ttag').textContent = w }, askPicture(place(), read().look, cart, SIZES[size.value])); if (me !== turn) return; $('#twait').hidden = true; for (const { id, number } of set.less) if (amt[id]) amt[id] = number; const now = set.less.length ? tryCart() : cart; shown = JSON.stringify(now) + markKey(); if (set.less.length) $('#tmsg').textContent = whyLess(set.less).join(' '); drawn2 = { set, cart: now, place: place(), size: SIZES[size.value], marks: markKey() };
     space2 ||= window.Space3D && Space3D($('#cv2'), still); if (!space2) $('#tph').src = set.after.toDataURL('image/jpeg', .9);
     else { $('#cv2').hidden = false; $('#tph').hidden = true; markers.forEach(f => f()); space2.set(set); turnTo($('#tbef'), false); await space2.play(); if (me !== turn) return; $('#tpb').hidden = false }
     view2(drawn2); $('#ttag').textContent = space2 ? 'Drag to look around' : 'Your space, pictured';

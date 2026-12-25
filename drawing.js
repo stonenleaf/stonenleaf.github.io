@@ -39,7 +39,9 @@ window.exportDrawing = async ({ set, views = [], title, facts, lines, total, dat
     const at = (g, paint) => { x.save(); x.translate(X(g.x), Y(g.y)); x.rotate(g.turn * Math.PI / 180); const w = Math.max(8, g.w * k), d = Math.max(8, g.d * k); x.strokeStyle = INK; x.lineWidth = 2; paint(w, d, -w / 2, -d / 2); x.restore() };
     x.save(); outline(); x.fillStyle = '#fbfbf8'; x.fill(); x.clip();
     p.shapes.filter(g => order.includes(g.kind)).sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind)).forEach(g => {
-      at(g, (w, d, l, t) => {
+      // the floor a door needs, or a space the visitor marked, in its true shape
+      if (g.kind === 'keep clear' && g.outline) { const way = () => { x.beginPath(); g.outline.forEach(([a, b], i) => i ? x.lineTo(X(a), Y(b)) : x.moveTo(X(a), Y(b))); x.closePath() }, xs = g.outline.map(q => X(q[0])), ys = g.outline.map(q => Y(q[1])), l = Math.min(...xs), t = Math.min(...ys), w = Math.max(...xs) - l, d = Math.max(...ys) - t; x.save(); way(); x.clip(); x.strokeStyle = '#c7422b80'; x.lineWidth = 2; x.beginPath(); for (let i = -d; i < w; i += 16) { x.moveTo(l + i, t + d); x.lineTo(l + i + d, t) } x.stroke(); x.restore(); x.strokeStyle = '#c7422b'; x.lineWidth = 2; x.setLineDash([12, 8]); way(); x.stroke(); x.setLineDash([]) }
+      else at(g, (w, d, l, t) => {
         if (g.kind === 'keep clear') { x.save(); x.beginPath(); x.rect(l, t, w, d); x.clip(); x.strokeStyle = '#c7422b99'; x.lineWidth = 2; x.beginPath(); for (let i = -d; i < w; i += 16) { x.moveTo(l + i, t + d); x.lineTo(l + i + d, t) } x.stroke(); x.restore(); x.strokeStyle = '#c7422b'; x.setLineDash([12, 8]); x.strokeRect(l, t, w, d); x.setLineDash([]) }
         if (g.kind === 'lawn') { x.fillStyle = 'rgba(11,142,54,.10)'; x.fillRect(l, t, w, d); x.fillStyle = 'rgba(11,142,54,.45)'; for (let i = 0; i < w * d / 900; i++) x.fillRect(l + (i * 97.31 % 1000) / 1000 * w, t + (i * 57.77 % 1000) / 1000 * d, 2, 5) }
         if (g.kind === 'paving') { x.fillStyle = '#f3f1ea'; x.fillRect(l, t, w, d); x.lineWidth = 1; x.strokeStyle = '#0004'; x.beginPath(); const u = Math.max(18, k * .6); for (let i = l; i <= l + w; i += u) { x.moveTo(i, t); x.lineTo(i, t + d) } for (let j = t; j <= t + d; j += u) { x.moveTo(l, j); x.lineTo(l + w, j) } x.stroke(); x.strokeStyle = INK; x.lineWidth = 2; x.strokeRect(l, t, w, d) }
@@ -66,6 +68,8 @@ window.exportDrawing = async ({ set, views = [], title, facts, lines, total, dat
       x.lineWidth = 11; x.beginPath(); x.moveTo(X(a), Y(b)); x.lineTo(X(c), Y(d)); x.stroke();
       if (seen && long * k > 90) { let nx = (d - b) / long, ny = (a - c) / long; const m = [(a + c) / 2 + nx * .05, (b + d) / 2 + ny * .05]; if (within(m)) { nx = -nx; ny = -ny } let turn = Math.atan2(d - b, c - a); if (Math.abs(turn) > Math.PI / 2 + .01) turn += Math.PI; x.save(); x.translate(X((a + c) / 2) + nx * 34, Y((b + d) / 2) + ny * 34); x.rotate(turn); x.fillStyle = '#fff'; x.fillRect(-74, -16, 148, 32); x.say(`about ${long.toFixed(1)} m`, 0, 8, 24, 600, INK, 'center'); x.restore() } });
     x.lineCap = 'butt';
+    // a door that opens into the room is drawn open, with the way it swings
+    p.shapes.filter(g => g.swing).forEach(g => { const [h, ...arc] = g.swing, [a, b] = arc[arc.length - 1]; x.strokeStyle = INK; x.lineWidth = 4; x.beginPath(); x.moveTo(X(h[0]), Y(h[1])); x.lineTo(X(a), Y(b)); x.stroke(); x.lineWidth = 1.6; x.beginPath(); arc.forEach(([c, d], i) => i ? x.lineTo(X(c), Y(d)) : x.moveTo(X(c), Y(d))); x.stroke() });
     p.shapes.filter(g => onWall.includes(g.kind)).forEach(g => {
       at(g, (w, d, l) => {
         if (g.kind === 'window') { x.fillStyle = '#fff'; x.fillRect(l, -8, w, 16); x.strokeRect(l, -8, w, 16); x.beginPath(); x.moveTo(l, 0); x.lineTo(l + w, 0); x.stroke() }
