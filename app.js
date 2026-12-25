@@ -500,7 +500,7 @@ async function sendDrawing(b, d, say = b.nextElementSibling, host) {
   const was = b.textContent, kind = d.set.full && !d.set.jobs?.night ? 'again' : 'file', end = host ? waiting(host, kind) : waiting(say, kind, true); b.disabled = true; b.textContent = 'Drawing it up'; if (d.set.full && !d.set.jobs?.night) say.textContent = 'We add your pictures from dawn to night. About a minute.';
   try {
     const views = await hoursFor(d);
-    if (!window.exportDrawing) await new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js?v=29'; s.onload = y; s.onerror = n; document.head.append(s) });
+    if (!window.exportDrawing) await new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js?v=30'; s.onload = y; s.onerror = n; document.head.append(s) });
     const Q = quote(d.cart), file = await exportDrawing({ set: d.set, views: views.map(([t, p]) => [t, p.after]), title: d.place === 'in' ? 'Room layout' : 'Garden layout', facts: `${d.sample ? 'Sample garden' : 'From the visitor’s photo'}, about ${d.size} m². ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`, lines: [...grouped(Q, l => [[nameOf(l), l.id === 'setup' || !N[l.id][1] ? '' : amount(l.id, l.q), aed(l.sum)]], t => [[t]], (h, l) => [...h, ...l]).flat(), [`VAT, ${PRICES.vat}%`, '', aed(Q.vat)]], total: aed(Q.total),
       data: { format: 'stonenleaf-design-1', made: new Date().toISOString(), place: d.place === 'in' ? 'indoors' : 'outdoors', square_metres: d.size, currency: 'AED', items: Q.lines.map(l => ({ id: l.id, name: nameOf(l), group: KINDS[kindOf(l.id)], quantity: l.q, unit: N[l.id]?.[1] || 'job', price: l.unit, sum: l.sum })), net: Q.net, vat: Q.vat, total: Q.total, keep_clear: JSON.parse(d.marks || '[]'), layout: d.set.plan || null } });
     const f = new File([file], 'stonenleaf-drawing.pdf', { type: 'application/pdf' });
@@ -680,7 +680,7 @@ function frame() {
 if (!still && matchMedia('(pointer:fine)').matches) {
   let moving = 0, quiet = 0, push = 0, aim = 0, last = 0, size = 0;
   const room = () => document.documentElement.scrollHeight - innerHeight, jump = y => scrollTo({ top: y, behavior: 'instant' });
-  const stops = () => { const all = []; for (const s of secs) { const a = Math.round(s.getBoundingClientRect().top + scrollY), b = a + s.offsetHeight - innerHeight; all.push([Math.min(a, room()), Math.min(b - a < innerHeight * .06 ? a : b, room())]) } return all };
+  const stops = () => { const all = []; for (const s of secs) { const a = Math.round(s.getBoundingClientRect().top + scrollY), b = a + s.offsetHeight - innerHeight; all.push([Math.min(a, room()), Math.min(b - a < innerHeight * (s === secs[0] ? .12 : .06) ? a : b, room())]) } return all };
   const travel = to => { const from = scrollY, t0 = performance.now(), long = cl(420 + Math.abs(to - from) * .45, 480, 900), id = moving = t0 || 1; const step = now => { if (moving !== id) return; const t = cl((now - t0) / long); jump(from + (to - from) * (1 - (1 - t) ** 3)); if (t < 1) requestAnimationFrame(step); else { moving = 0; aim = to } }; requestAnimationFrame(step) };
   // where a move of dy leads: null while there is more of this section to read, or the place to stop
   const next = dy => {

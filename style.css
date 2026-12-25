@@ -230,3 +230,5 @@ legend,.fl label{font-weight:600;font-size:17px;letter-spacing:-.01em}.fl{align-
 .see h2{left:var(--pad);transform:none;top:var(--ht);font-size:var(--hf);letter-spacing:-.045em}.pin{--ht:max(8svh,74px);--hf:clamp(50px,8.6vw,140px)}
 .area::after,.area.ready::after{height:calc(var(--ht) + var(--hf)*2.9);background:linear-gradient(#fafaf8b3 30%,#fafaf866 65%,#fafaf800)}
 @media(min-width:900px){.area::after,.area.ready::after{background:radial-gradient(ellipse 60vw 100% at 14% 40%,#fafaf8d1 30%,#fafaf88a 60%,#fafaf800),linear-gradient(#fafaf899,#fafaf800);-webkit-mask:linear-gradient(#000 58%,#0000);mask:linear-gradient(#000 58%,#0000)}}
+/* desktop: the opening runs a little past the screen, and the button keeps clear space below it */
+@media(min-width:900px) and (pointer:fine){.hero{height:110svh}.hb{bottom:calc(10svh + clamp(52px,8svh,96px))}.hero h1{top:clamp(76px,11svh,120px);font-size:min(17vw,34svh,max(118px,44svh - 128px))}.po{--s:min(12.4svh,118px)}}
