@@ -6,7 +6,12 @@ const careLines = c => {
   const lines = [[OFTEN[c.often], CARE.visit[c.often].find(v => c.size <= v[0])[1], `Garden of about ${c.size} m²`]];
   for (const k in COUNT) if (c[k]) lines.push([CARE.add[k][0], CARE.add[k][1] * c[k], `${c[k]}${COUNT[k][4] || ''}`]);
   for (const k in HAVE) if (c.things.includes(k)) lines.push([CARE.add[k][0], CARE.add[k][1], '']);
-  const net = lines.reduce((s, l) => s + l[1], 0); return { lines, month: Math.round(net * (1 + PRICES.vat / 100)) };
+  return lines;
+};
+// The price by the month or by the year. A year paid at once is 10% less. Every line keeps its exact amount, and the total is rounded up to the next ten.
+const YEAR_LESS = 10, careBill = (lines, year) => {
+  const rows = lines.map(([t, sum, q]) => [t, sum * (year ? 12 : 1), q]), net = rows.reduce((s, l) => s + l[1], 0), less = year ? Math.round(net * YEAR_LESS / 100) : 0, vat = Math.round((net - less) * PRICES.vat / 100), exact = net - less + vat, total = Math.ceil(exact / 10) * 10;
+  if (less) rows.push([`Paid by the year, ${YEAR_LESS}% less`, -less, '']); rows.push([`VAT, ${PRICES.vat}%`, vat, '']); if (total > exact) rows.push(['Rounded up', total - exact, '']); return { rows, total };
 };
 // a finished design turned into the care it will need
 const careOf = d => {
@@ -18,15 +23,15 @@ $('#chave').innerHTML = Object.entries(HAVE).map(([k, [t]]) => chip('checkbox', 
 $('#ccount').innerHTML = Object.entries(COUNT).map(([k, [t]]) => `<li data-k="${k}"><span>${t}</span><span class="stp"><button type="button" aria-label="Less: ${t}">−</button><output></output><button type="button" aria-label="More: ${t}">+</button></span></li>`).join('');
 let slid;
 function careShow() {
-  const { lines, month } = careLines(care), n = care.photos.length, of = m => care.year ? m * 12 : m;
+  const lines = careLines(care), n = care.photos.length, { rows, total } = careBill(lines, care.year), money = v => (v < 0 ? '−' : '') + aed(Math.abs(v));
   slid?.(); $('#csizeo').textContent = `${care.size} m²`; for (const li of $('#ccount').children) li.querySelector('output').textContent = care[li.dataset.k] + (COUNT[li.dataset.k][4] || '');
   document.querySelectorAll('[name=have]').forEach(b => b.checked = care.things.includes(b.value)); document.querySelectorAll('#cper button').forEach(b => press(b, !!b.dataset.y === care.year)); document.querySelectorAll('#coften button').forEach(b => press(b, +b.dataset.n === care.often));
-  $('#cprice').textContent = aed(of(month)); $('#cper2').textContent = care.year ? `a year, about ${aed(month)} a month` : `a month, about ${aed(month * 12)} a year`;
-  $('#clines').innerHTML = lines.map(([t, sum, q]) => `<div class="ln"><span>${t}</span><b>${aed(of(sum))}</b>${q ? `<small>${q}</small>` : ''}</div>`).join('') + `<div class="ln"><span>VAT, ${PRICES.vat}%</span><b>${aed(of(month) - of(lines.reduce((s, l) => s + l[1], 0)))}</b></div>`;
+  $('#cprice').textContent = aed(total); $('#cper2').textContent = care.year ? `a year, about ${aed(Math.ceil(total / 120) * 10)} a month` : `a month, ${aed(total * 12)} over a year`;
+  $('#clines').innerHTML = rows.map(([t, sum, q]) => `<div class="ln"><span>${t}</span><b>${money(sum)}</b>${q ? `<small>${q}</small>` : ''}</div>`).join('');
   cbox.innerHTML = care.photos.map((p, i) => `<div><img src="${p}" alt="Your garden, photo ${i + 1}"><button type="button" data-i="${i}" aria-label="Remove photo ${i + 1}">×</button></div>`).join('') + (n < MOST ? `<label>${n ? 'Add more' : 'Add photos<br>of your space'}<small>${n ? `${n} of ${MOST}` : `Up to ${MOST}`}</small><input type="file" id="cfile" accept="image/*" multiple></label>` : '');
   cbox.toggleAttribute('data-empty', !n); $('#cread').hidden = !n || care.read === n && !care.changed;
   $('#cplants').textContent = care.plants.length ? `We can see ${care.plants.join(', ').toLowerCase()}.` : '';
-  const list = lines.map(([t, sum, q]) => `${t}${q ? ', ' + q.toLowerCase() : ''}: ${aed(of(sum))}`).join('\n') + `\nVAT, ${PRICES.vat}%: ${aed(of(month) - of(lines.reduce((s, l) => s + l[1], 0)))}`, say = `\n\n${list}\n\n*About ${aed(of(month))} a ${care.year ? 'year' : 'month'}, with VAT*${n ? '\n\nI will attach the photos of my garden here.' : ''}`;
+  const list = rows.map(([t, sum, q]) => `${t}${q ? ', ' + q.toLowerCase() : ''}: ${money(sum)}`).join('\n'), say = `\n\n${list}\n\n*About ${aed(total)} a ${care.year ? 'year' : 'month'}, with VAT*${n ? '\n\nI will attach the photos of my garden here.' : ''}`;
   $('#cw').href = wa(`Hello stonenleaf, I would like a care plan for my garden.${say}`); $('#cvisit').href = wa(`Hello stonenleaf, I would like to book a site visit for a care plan.${say}\n\nMy area: \nBest day and time: `);
   $('#cnote').hidden = !n;
 }
@@ -58,7 +63,7 @@ const LIGHT = { S: 'Full sun', P: 'Sun, with afternoon shade', B: 'Bright light,
 const needs = k => { const c = GROWS[k]; return c ? [LIGHT[c[0]], WATER[c[1]], k in ROOM && c[2] > 0 ? null : HEAT[c[2]]].filter(Boolean) : [] };
 function under(d) {
   const plants = Object.keys(d.cart).filter(k => GROWS[k]), box = $('#under'); box.hidden = !plants.length; if (box.hidden) return;
-  const month = d.place === 'out' && careLines(careOf(d)).month;
+  const month = d.place === 'out' && careBill(careLines(careOf(d))).total;
   box.innerHTML = `<h3>Your plants in Dubai</h3><ul class="gw">${plants.map(k => `<li><b>${(N[k][2] || N[k][0]).replace('box of ', '')}</b>${needs(k).map(t => `<span>${t}</span>`).join('')}</li>`).join('')}</ul>${month ? `<p class="uc"><span>Looking after this garden</span><b>${aed(month)} a month</b><button type="button" class="go ln2">See the care plan</button></p>` : ''}`;
   const b = box.querySelector('button'); if (b) b.onclick = () => { Object.assign(care, careOf(d), { plants: [] }); csize.value = care.size; careShow(); $('#care').scrollIntoView({ behavior: still ? 'auto' : 'smooth' }) };
 }
