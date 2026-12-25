@@ -48,7 +48,7 @@
  <div class="mh"><h2>Picture<br>your space</h2><p class="lead">Take one photo of any space, indoors or out. See what it could become, three ways to get there, and what each could cost.</p></div>
  <div class="mg">
   <div class="pcol"><div class="ph" id="ph"><img id="phb" src="img/before.webp" alt="The garden before"><canvas id="cv" hidden tabindex="0" role="img" aria-label="The garden in 3D. Drag, or use the arrow keys, to look around."></canvas><div class="wait" id="wait" hidden><span></span></div><p class="tag" id="phn">A sample garden</p>
-   <div class="pb" id="pb" hidden><button type="button" id="bef">Before</button><button type="button" id="eve" aria-pressed="false">Evening</button><button type="button" id="again">Play again</button></div></div><button type="button" id="pnow" class="pnow" hidden></button></div>
+   <div class="pb" id="pb" hidden><button type="button" id="bef">Before</button><button type="button" id="eve" aria-pressed="false">Evening</button><button type="button" id="again">Play again</button></div><button type="button" class="dl" id="dl">Download</button></div><button type="button" id="pnow" class="pnow" hidden></button></div>
   <form id="f">
    <div class="two"><label class="btn dark">Add my photo<input type="file" id="file" accept="image/*"></label><button type="button" class="btn" id="sample">Use the sample</button></div>
    <p class="fine" id="priv" hidden>Google makes the picture from your photo. We do not keep your photo.</p>
@@ -67,12 +67,12 @@
    <button class="btn dark wide" id="show">Show me</button><p class="fine" id="msg" role="status"></p>
   </form>
  </div>
- <div class="res" id="res" hidden aria-live="polite"><div><h3 id="rh"></h3><p class="lead" id="rp"></p><a class="go k" id="rw" href="https://wa.me/971504623427">Send this plan on WhatsApp</a> <button type="button" class="go ln2" id="rx" hidden>Export my drawing</button><p class="fine" role="status"></p><p class="fine" id="rf"></p></div><div id="rl"></div></div>
+ <div class="res" id="res" hidden aria-live="polite"><div><h3 id="rh"></h3><p class="lead" id="rp"></p><a class="go k" id="rw" href="https://wa.me/971504623427">Send this plan on WhatsApp</a> <button type="button" class="go ln2" id="rx" hidden>Download my drawing</button><p class="fine" role="status"></p><p class="fine" id="rf"></p></div><div id="rl"></div></div>
 </section>
 
 <section class="fill" id="try" data-t="l">
  <div class="st"><div class="in" id="stage" role="img" aria-label="A villa plot that fills with a garden as you add to it"></div>
-  <div class="own" id="own" hidden><div class="bx" id="bx"><label class="add" for="file2">Add a photo<br>of your room</label><img id="tph" alt="Your space today"><canvas id="cv2" hidden tabindex="0" role="img" aria-label="Your space in 3D. Drag, or use the arrow keys, to look around."></canvas><div class="wait" id="twait" hidden><span></span></div><p class="tag" id="ttag"></p><div class="pb" id="tpb" hidden><button type="button" id="tbef">Before</button><button type="button" id="tagain">Play again</button></div></div></div></div>
+  <div class="own" id="own" hidden><div class="bx" id="bx"><label class="add" for="file2">Add a photo<br>of your room</label><img id="tph" alt="Your space today"><canvas id="cv2" hidden tabindex="0" role="img" aria-label="Your space in 3D. Drag, or use the arrow keys, to look around."></canvas><div class="wait" id="twait" hidden><span></span></div><p class="tag" id="ttag"></p><div class="pb" id="tpb" hidden><button type="button" id="tbef">Before</button><button type="button" id="tagain">Play again</button></div><button type="button" class="dl" id="tdl">Download</button></div></div></div>
  <div class="tx">
   <h2>Now you try</h2>
   <div class="two"><label class="btn"><span id="tfl">Use my photo</span><input type="file" id="file2" accept="image/*"></label><button type="button" class="btn" id="tsample">Use the sample</button></div>
@@ -81,7 +81,7 @@
   <div class="seg" id="start" role="group" aria-label="Where you start"><button id="fromBare" aria-pressed="true">Bare plot</button><button id="fromHave" aria-pressed="false">Garden already there</button></div>
   <div class="fd" hidden><input type="search" id="qt" placeholder="Find a plant" aria-label="Find a plant" autocomplete="off"><p class="fine" role="status"></p></div>
   <div id="items"></div>
-  <div class="sum" aria-live="polite"><div class="tot" id="tot"></div><p id="totn"></p><button type="button" class="btn wide" id="tryshow" hidden>Show it on my photo</button><p class="fine" id="tsorry" role="status"></p><details><summary>See every line</summary><div id="lines"></div></details><a class="go" id="tryw" href="https://wa.me/971504623427">Send my list on WhatsApp</a> <button type="button" class="go ln2" id="tryx" hidden>Export my drawing</button><p class="fine" role="status"></p></div>
+  <div class="sum" aria-live="polite"><div class="tot" id="tot"></div><p id="totn"></p><button type="button" class="btn wide" id="tryshow" hidden>Show it on my photo</button><p class="fine" id="tsorry" role="status"></p><details><summary>See every line</summary><div id="lines"></div></details><a class="go" id="tryw" href="https://wa.me/971504623427">Send my list on WhatsApp</a> <button type="button" class="go ln2" id="tryx" hidden>Download my drawing</button><p class="fine" role="status"></p></div>
  </div>
 </section>
 
@@ -94,7 +94,7 @@
 <section class="end" id="begin" data-t="l"><h2>Begin</h2><p class="lead">Send us a photo of your garden. We will take it from there.</p><a class="go" href="https://wa.me/971504623427">Message us on WhatsApp</a>
  <ul><li>WhatsApp <a href="https://wa.me/971504623427">+971 50 462 3427</a></li><li>Email <a href="mailto:snl@lexzander.com">snl@lexzander.com</a></li><li>Office <a href="tel:+97145687855">+971 4 568 7855</a></li><li>Monday to Friday, 8 am to 6 pm. Saturday, 9 am to 3 pm</li><li>Level 3, Office 5, Bayswater Tower, Business Bay, Dubai</li></ul>
  <img class="s" src="img/s-night.webp" width="1200" height="1500" alt="">
- <p class="cr">Copyright © stonenleaf LANDSCAPING. All rights reserved.</p></section>
+ <p class="cr">Copyright © stonenleaf LANDSCAPING.<br>All rights reserved.</p></section>
 </main>
 <dialog id="dlg" aria-label="Garden details"></dialog>
 <script src="prices.js"></script>

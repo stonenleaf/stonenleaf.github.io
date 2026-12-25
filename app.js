@@ -70,7 +70,7 @@ function glide(slow = 700) {
 const hourAt = v => Math.round(v / 25) * 25, sendTo = v => { toured = true; want = v; glide() };
 // the first time it comes into view, one day passes by itself, from dawn to dusk
 function tour() {
-  if (toured) return; toured = true; const from = performance.now(), run = now => { if (grab !== null || want) return; const t = cl((now - from) / 9000); setDay(at = 75 * (t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2)); if (t < 1) gliding = requestAnimationFrame(run); else want = at }; gliding = requestAnimationFrame(run);
+  if (toured) return; toured = true; const from = performance.now(), run = now => { if (grab !== null || want) return; const t = cl((now - from) / 12000); setDay(at = 100 * (t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2)); if (t < 1) gliding = requestAnimationFrame(run); else want = at }; gliding = requestAnimationFrame(run);
 }
 $('#hrs').innerHTML = TIMES.map((t, i) => `<button type="button" data-v="${i * 25}">${t}</button>`).join('');
 $('#hrs').onclick = e => { if (e.target.dataset.v) { cancelAnimationFrame(gliding); sendTo(+e.target.dataset.v) } };
@@ -315,29 +315,35 @@ function price() {
 // The visitor's own photo goes to the picture service and comes back finished, with depth for the 3D view.
 // A design already drawn comes back at once and does not use up another picture.
 const drawnBefore = new Map;
-function askPicture(place, look, items, size) { const k = [place, look, JSON.stringify(items), photo.length, photo.slice(-60)].join(); if (!drawnBefore.has(k)) { const job = newPicture(place, look, items, size); drawnBefore.set(k, job); job.catch(() => drawnBefore.delete(k)) } return drawnBefore.get(k) }
-async function newPicture(place, look, items, size) {
+function askPicture(place, look, items, size, from = photo) { const k = [place, look, JSON.stringify(items), from.length, from.slice(-60)].join(); if (!drawnBefore.has(k)) { const job = newPicture(place, look, items, size, from); drawnBefore.set(k, job); job.catch(() => drawnBefore.delete(k)) } return drawnBefore.get(k) }
+async function newPicture(place, look, items, size, photo) {
   const r = await fetch(PICTURE_SERVICE + '/picture', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ visitor: visitor(), photo, place, look, items, size }) }), mine = photo, d = await r.json();
   if (!r.ok) throw Error(d.message || ''); const [a, z, b, y] = await Promise.all([d.picture, d.depth, mine, d.beforeDepth].map(pic)), W = 1024, H = Math.round(W * a.height / a.width), h = Math.round(600 * H / W);
-  return { after: flat(a, W, H), before: flat(b, W, H), depth: flat(z, 600, h), beforeDepth: flat(y, 600, h), plan: d.plan };
+  return { full: d.picture, after: flat(a, W, H), before: flat(b, W, H), depth: flat(z, 600, h), beforeDepth: flat(y, 600, h), plan: d.plan };
 }
 // it takes about 40 seconds, so say what is happening
 const stages = (say, job) => {
   const t = [['Studying your light', 0], ['Planning the arrangement', 6], ['Placing every plant', 16], ['Drawing your space', 26], ['Almost there', 50]].map(([w, s]) => setTimeout(() => say(w), s * 1000));
   return job.finally(() => t.forEach(clearTimeout));
 };
-// the design as a file for the team: on a phone it opens the share sheet, elsewhere it downloads
+// saves a real file to the phone or computer
+const SAVED = 'Saved. You will find it in your downloads.';
+function save(file, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000) }
+const blobOf = async pic => typeof pic === 'string' ? (await fetch(pic)).blob() : new Promise(r => pic.toBlob(r, 'image/jpeg', .94));
+async function savePicture(b, pic, name) { const was = b.textContent; b.disabled = true; try { save(await blobOf(pic), `stonenleaf-${name}.jpg`); b.textContent = 'Saved' } catch { b.textContent = 'Try again' } setTimeout(() => { b.textContent = was; b.disabled = false }, 2600) }
+// the picture as it is shown now: before, evening or finished
+const shownNow = (set, bef, eve) => bef.dataset.was ? [set.before, 'before'] : eve?.getAttribute('aria-pressed') === 'true' && set.evening ? [set.evening, 'evening'] : [set.full || set.after, 'picture'];
+// the design as a file for the team
 async function sendDrawing(b, d) {
   const was = b.textContent; b.disabled = true; b.textContent = 'Drawing it up';
   try {
     if (!window.exportDrawing) await new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js'; s.onload = y; s.onerror = n; document.head.append(s) });
     const Q = quote(d.cart), file = await exportDrawing({ set: d.set, title: d.place === 'in' ? 'Room layout' : 'Garden layout', facts: `${d.sample ? 'Sample garden' : 'From the visitor’s photo'}, about ${d.size} m². ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`, lines: [...Q.lines.map(l => [nameOf(l), l.id === 'setup' || !N[l.id][1] ? '' : N[l.id][1] === 'm²' ? `${l.q} m²` : `${l.q}`, aed(l.sum)]), [`VAT, ${PRICES.vat}%`, '', aed(Q.vat)]], total: aed(Q.total) });
     const f = new File([file], 'stonenleaf-drawing.pdf', { type: 'application/pdf' });
-    if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f], title: 'My stonenleaf drawing' }); return } catch (e) { if (e.name === 'AbortError') return } }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    save(f, f.name); b.nextElementSibling.textContent = SAVED;
   } catch { b.nextElementSibling.textContent = 'The drawing would not export just now. Please try again.' } finally { b.disabled = false; b.textContent = was }
 }
-let drawn = null, drawn2 = null; $('#rx').onclick = e => sendDrawing(e.currentTarget, drawn); $('#tryx').onclick = e => sendDrawing(e.currentTarget, drawn2);
+let drawn = null, drawn2 = null; $('#rx').onclick = e => sendDrawing(e.currentTarget, drawn);
 const sorry = err => err.message && err.message.length < 120 && !(err instanceof TypeError) ? err.message : 'We could not make the picture just now.';
 async function perform(set) {
   space ||= window.Space3D && Space3D(cv, still); $('#wait').hidden = true;
@@ -348,6 +354,7 @@ async function perform(set) {
 const turnTo = (b, was) => { b.dataset.was = was ? 1 : ''; b.textContent = was ? 'After' : 'Before' };
 $('#bef').onclick = e => { const v = !e.target.dataset.was; turnTo(e.target, v); if (v) { press($('#eve'), false); space.evening(false) } space.before(v); tag(v ? 'Before' : 'After') };
 $('#eve').onclick = e => { const v = e.target.getAttribute('aria-pressed') !== 'true'; press(e.target, v); turnTo($('#bef'), false); space.before(false); space.evening(v); tag(v ? 'Evening' : 'After') };
+$('#dl').onclick = e => savePicture(e.currentTarget, ...shownNow(drawn.set, $('#bef'), $('#eve')));
 $('#again').onclick = () => { turnTo($('#bef'), false); press($('#eve'), false); space.play() };
 cv.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') space.look(-.12); if (e.key === 'ArrowRight') space.look(.12) });
 cv.addEventListener('lost', () => { space = null; showBefore() });
@@ -357,7 +364,12 @@ f.addEventListener('submit', async e => {
   try {
     if (!Object.keys(P.cart).length) { made = P }
     else if (!photo && o.place === 'in') { await nap(400); made = P; $('#msg').textContent = 'Your price is below. Add a photo of your room to picture it.' }
-    else if (!photo) { const s = await sampleSpace(P.cart); await nap(500); if (me !== run) return; tag('A sample garden'); await perform(s); made = P; drawn = { set: s, cart: P.cart, place: o.place, size: o.size, sample: true }; if (P.cart['green-wall']) $('#msg').textContent = 'The leafy wall is in your price. Add your own photo to see it.' }
+    else if (!photo) {
+      // the sample goes the same way as a visitor's own photo, so every choice shows; if that fails, the quick sample stands in
+      let set; try { if (!PICTURE_SERVICE) throw Error(''); set = await stages(w => { if (me === run) tag(w) }, askPicture('out', o.look, P.cart, o.size, flat(await img('before'), 1200, 1600).toDataURL('image/jpeg', .92))) }
+      catch (err) { set = await sampleSpace(P.cart); if (me === run) $('#msg').textContent = sorry(err) + ' This is the quick sample, so not every choice shows.' }
+      if (me !== run) return; tag('A sample garden'); await perform(set); made = P; drawn = { set, cart: P.cart, place: o.place, size: o.size, sample: true };
+    }
     else if (!PICTURE_SERVICE) { await nap(900); made = P; tag('Your photo. Price only for now'); $('#msg').textContent = 'Your price is below. Pictures of your own space are not switched on yet. Use the sample to see it in 3D.' }
     else {
       const set = await stages(w => { if (me === run) tag(w) }, askPicture(o.place, o.look, P.cart, o.size)); if (me !== run) return; await perform(set); made = P; drawn = { set, cart: P.cart, place: o.place, size: o.size };
@@ -407,7 +419,7 @@ function tryIt() {
   $('#tot').textContent = Q.total ? aed(Q.total) : long() ? 'Pick your plants' : 'Tap to add'; $('#lines').innerHTML = Q.total ? linesHTML(Q) : ''; $('.sum details').hidden = !Q.total;
   $('#totn').textContent = !Q.total ? 'Every piece shows its price. Change any number.' : n0 ? 'Approximate, with VAT, delivery and set-up. Each plant comes potted and placed. The price follows your numbers, not the picture.' : 'Approximate, with VAT, delivery and set-up. The price follows your numbers and the picture shows the feel. ' + (photo ? 'Removing what is there now, raised' : 'Raised') + ' walls and lawn sprinklers are not included.';
   $('#tryw').hidden = !Q.total; $('#tryw').href = wa(`Hello stonenleaf, I ${n0 ? 'chose plants for my room' : 'made a garden'} on your page${have && !photo && !n0 ? ', adding to what I already have' : ''}.\n\n${linesText(Q)}${photo ? '\n\nI will add a photo of my space here.' : ''}`);
-  const b = $('#tryshow'), key = JSON.stringify(cart); b.hidden = !photo || !PICTURE_SERVICE || !Q.total || key === shown; b.textContent = shown ? 'Show me the new one' : 'Show it on my photo'; $('#tryx').hidden = !drawn2 || key !== shown;
+  const b = $('#tryshow'), key = JSON.stringify(cart); b.hidden = !photo || !PICTURE_SERVICE || !Q.total || key === shown; b.textContent = shown ? 'Show me the new one' : 'Show it on my photo'; $('#tryx').hidden = !Q.total || n0 && !photo || !!photo && !PICTURE_SERVICE;
 }
 $('#items').onclick = e => {
   const b = e.target.closest('button'); if (!b) return; const li = b.closest('li'), n = +b.closest('.g').dataset.n;
@@ -416,6 +428,23 @@ $('#items').onclick = e => {
 };
 $('#fromBare').onclick = () => { have = false; tryIt() }; $('#fromHave').onclick = () => { have = true; tryIt() };
 $('#tplace').onclick = e => { const v = e.target.dataset.v; if (v && v !== place()) $(`[name=place][value=${v}]`).click() };
+// The drawing is always one tap away. If this list has no picture yet, that is made first.
+$('#tryx').onclick = async e => {
+  const b = e.currentTarget, say = b.nextElementSibling, cart = tryCart(), key = JSON.stringify(cart), was = b.textContent; say.textContent = ''; let d = photo && shown === key ? drawn2 : null;
+  if (!d) {
+    b.disabled = true; b.textContent = 'Drawing it up'; say.textContent = 'This takes about a minute.';
+    try {
+      if (photo) { await $('#tryshow').onclick({ currentTarget: $('#tryshow') }); d = shown === key ? drawn2 : null }
+      else {
+        const now = have ? (await sampleSpace({ 'natural-lawn': 1, 'porcelain-paving': 1 })).after : flat(await img('before'), 1200, 1600); let set;
+        try { if (!PICTURE_SERVICE) throw 0; set = await askPicture('out', 'Oasis', cart, 90, now.toDataURL('image/jpeg', .92)) } catch { set = await sampleSpace({ ...cart, ...(have ? { 'natural-lawn': 1, 'porcelain-paving': 1 } : {}) }) }
+        d = { set, cart, place: 'out', size: 90, sample: true };
+      }
+    } catch { d = null }
+    b.disabled = false; b.textContent = was; say.textContent = d ? '' : 'The drawing would not export just now. Please try again.';
+  }
+  if (d) await sendDrawing(b, d);
+};
 $('#tryshow').onclick = async e => {
   const me = ++turn, cart = tryCart(), key = JSON.stringify(cart), b = e.currentTarget; b.disabled = true; $('#tmsg').textContent = $('#tsorry').textContent = ''; $('#twait').hidden = false; $('#tpb').hidden = true; 
   try {
@@ -427,6 +456,7 @@ $('#tryshow').onclick = async e => {
   finally { b.disabled = false; if (me === turn) { $('#twait').hidden = true; tryIt() } }
 };
 $('#tbef').onclick = e => { const v = !e.target.dataset.was; turnTo(e.target, v); space2.before(v); $('#ttag').textContent = v ? 'Before' : 'After' };
+$('#tdl').onclick = e => savePicture(e.currentTarget, ...shownNow(drawn2.set, $('#tbef')));
 $('#tagain').onclick = () => { turnTo($('#tbef'), false); space2.play() };
 $('#cv2').addEventListener('keydown', e => { if (e.key === 'ArrowLeft') space2.look(-.12); if (e.key === 'ArrowRight') space2.look(.12) });
 $('#cv2').addEventListener('lost', () => { space2 = null; mode = ''; trying() });
@@ -472,4 +502,18 @@ finder($('#qt'), () => [$('#items')], 'li', '.g');
 if (!still && window.IntersectionObserver) {
   const seen = new IntersectionObserver(l => l.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in-view'); seen.unobserve(e.target) } }), { rootMargin: '0px 0px -12% 0px' });
   document.querySelectorAll('.head,.look,.mh,.pcol,#f>*,.tx>h2,.how .let,.hg>*,.end>h2,.end>.lead,.end>ul').forEach((e, i) => { if (e.getBoundingClientRect().top > innerHeight) { e.classList.add('rise'); seen.observe(e) } });
+}
+
+/* On a phone the picture stays on screen while a long list moves under it. A swipe on the picture moves past the whole list:
+   down goes back to the start of the section, up goes on to the price. */
+{
+  const st = $('#try .st'), sec = $('#try'), end = $('#try .sum'); let t0 = null;
+  st.addEventListener('touchstart', e => { const t = e.touches[0]; t0 = e.touches.length === 1 && innerWidth < 900 ? { x: t.clientX, y: t.clientY } : null }, { passive: true });
+  st.addEventListener('touchmove', e => {
+    if (!t0) return; if (t0.go) { if (e.cancelable) e.preventDefault(); return }
+    const t = e.touches[0], dx = t.clientX - t0.x, dy = t.clientY - t0.y; if (Math.abs(dy) < 6 || Math.abs(dy) < Math.abs(dx) * 1.2) return;
+    const top = sec.getBoundingClientRect().top, low = end.getBoundingClientRect().bottom - innerHeight;
+    if (!e.cancelable || (dy > 0 ? top > -60 : low < 60 || top > 10)) { t0 = null; return }
+    e.preventDefault(); t0.go = 1; scrollBy({ top: dy > 0 ? top : low + 16, behavior: still ? 'auto' : 'smooth' });
+  }, { passive: false });
 }

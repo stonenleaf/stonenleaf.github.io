@@ -138,3 +138,5 @@ legend,.fl label{font-weight:600;font-size:17px;letter-spacing:-.01em}.fl{align-
 /* every row of boxes keeps one height */
 .look{--w:clamp(270px,34vw,540px);width:var(--w);height:calc(var(--w)*4/3);aspect-ratio:auto}@media(max-width:760px){.look{--w:82vw}}.look img{position:absolute;inset:0}
 .bi button{align-self:stretch}.lv{grid-auto-rows:1fr}.lv label,.lv span{height:100%}.lv span{align-content:start}
+.dl{position:absolute;right:12px;bottom:12px;background:#fff;color:var(--ink);padding:10px 20px;min-height:44px;font-weight:600;font-size:15px;box-shadow:0 2px 14px #0002}.pb[hidden]+.dl{display:none}
+#tryw,#tryx,#rw,#rx{margin:16px 10px 0 0}

@@ -24,35 +24,55 @@ window.exportDrawing = async ({ set, title, facts, lines, total }) => {
   if (plan) { if (rows === 1) { y.say('How it is arranged', nx, ny, 32, 800); ny += 56 } for (const n of plan.notes) if (ny < H - 170) ny = y.wrap(n, nx, ny, rows === 2 ? 20 : 25, nw, GREY) + 14 }
   return new Blob([pdf(pages)], { type: 'application/pdf' });
 
-  // the space from above, drawn from the designer's plan
+  // the space from above in metres: its real walls and corners, and everything in its place
   function above(x, p) {
-    const R = [M, 300, 1500, H - 500], k = Math.min(R[2] / p.width, R[3] / p.depth), w = p.width * k, d = p.depth * k, ox = M + 60 + (R[2] - 60 - Math.min(w, R[2] - 60)) / 2, oy = 330 + (R[3] - d) / 2, s = Math.min(1, (R[2] - 60) / w), key = [], old = ['house', 'door', 'window', 'furniture'];
-    const X = v => ox + v / 100 * w * s, Y = v => oy + v / 100 * d * s, soil = 'rgba(131,160,128,.28)';
-    const order = ['lawn', 'paving', 'bed', 'house', 'furniture', 'window', 'door', 'leafy wall', 'water feature', 'plant', 'tree', 'light'], marks = [];
+    if (!p.corners) p = { ...p, corners: [[0, 0, true], [p.width, 0, true], [p.width, p.depth, true], [0, p.depth, true]], shapes: p.shapes.map(g => ({ ...g, x: (g.x + g.w / 2) / 100 * p.width, y: (g.y + g.d / 2) / 100 * p.depth, w: g.w / 100 * p.width, d: g.d / 100 * p.depth, turn: 0 })) };
+    const bw = 1400, bh = H - 560, k = Math.min(bw / p.width, bh / p.depth), ox = M + 60 + (bw - p.width * k) / 2, oy = 350 + (bh - p.depth * k) / 2, X = v => ox + v * k, Y = v => oy + v * k, key = [], marks = [];
+    const order = ['lawn', 'paving', 'bed', 'house', 'furniture', 'pool', 'pond', 'water feature', 'plant', 'tree', 'light'], onWall = ['window', 'door', 'leafy wall'];
     const circle = (cx, cy, r, fill) => { x.beginPath(); x.arc(cx, cy, r, 0, 7); if (fill) { x.fillStyle = fill; x.fill() } x.stroke() };
-    x.save(); x.beginPath(); x.rect(X(0), Y(0), w * s, d * s); x.clip();
-    [...p.shapes].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind)).forEach(g => {
-      const l = X(g.x), t = Y(g.y), gw = Math.max(10, X(Math.min(100, g.x + g.w)) - l), gd = Math.max(10, Y(Math.min(100, g.y + g.d)) - t), cx = l + gw / 2, cy = t + gd / 2; x.strokeStyle = INK; x.lineWidth = 2;
-      if (g.kind === 'lawn') { x.fillStyle = 'rgba(11,142,54,.10)'; x.fillRect(l, t, gw, gd); x.fillStyle = 'rgba(11,142,54,.45)'; for (let i = 0; i < gw * gd / 900; i++) x.fillRect(l + (i * 97.31 % 1000) / 1000 * gw, t + (i * 57.77 % 1000) / 1000 * gd, 2, 5) }
-      if (g.kind === 'paving') { x.fillStyle = '#f3f1ea'; x.fillRect(l, t, gw, gd); x.lineWidth = 1; x.strokeStyle = '#0004'; x.beginPath(); const u = Math.max(18, k * s * .6); for (let i = l; i <= l + gw; i += u) { x.moveTo(i, t); x.lineTo(i, t + gd) } for (let j = t; j <= t + gd; j += u) { x.moveTo(l, j); x.lineTo(l + gw, j) } x.stroke(); x.strokeStyle = INK; x.lineWidth = 2; x.strokeRect(l, t, gw, gd) }
-      if (g.kind === 'bed') { x.fillStyle = soil; x.fillRect(l, t, gw, gd); x.strokeStyle = GREEN; x.strokeRect(l, t, gw, gd) }
-      if (g.kind === 'house') { x.save(); x.beginPath(); x.rect(l, t, gw, gd); x.clip(); x.fillStyle = '#e9e9e4'; x.fillRect(l, t, gw, gd); x.lineWidth = 1; x.strokeStyle = '#0003'; x.beginPath(); for (let i = -gd; i < gw; i += 22) { x.moveTo(l + i, t + gd); x.lineTo(l + i + gd, t) } x.stroke(); x.restore(); x.strokeStyle = INK; x.lineWidth = 3; x.strokeRect(l, t, gw, gd) }
-      if (g.kind === 'furniture') { x.fillStyle = '#fff'; x.fillRect(l, t, gw, gd); x.strokeStyle = '#0007'; x.strokeRect(l, t, gw, gd) }
-      if (g.kind === 'door' || g.kind === 'window') { x.fillStyle = g.kind === 'door' ? INK : '#fff'; x.fillRect(l, t, gw, gd); x.strokeRect(l, t, gw, gd) }
-      if (g.kind === 'leafy wall') { x.fillStyle = GREEN; x.fillRect(l, t, Math.max(gw, 16), Math.max(gd, 16)) }
-      if (g.kind === 'water feature') { const r = Math.min(gw, gd) / 2; [1, .66, .33].forEach(q => circle(cx, cy, r * q, q === 1 ? '#dfeaf0' : 0)) }
-      if (g.kind === 'light') { x.fillStyle = '#e0a100'; for (let i = 0; i < g.count; i++) { const f = g.count > 1 ? i / (g.count - 1) : .5; x.beginPath(); x.arc(gw > gd ? l + 8 + f * (gw - 16) : cx, gw > gd ? cy : t + 8 + f * (gd - 16), 8, 0, 7); x.fill() } }
-      if (g.kind === 'tree') { const r = Math.max(26, Math.min(gw, gd) / 2); circle(cx, cy, r, 'rgba(11,142,54,.18)'); x.lineWidth = 1.2; x.beginPath(); for (let i = 0; i < 12; i++) { x.moveTo(cx, cy); x.lineTo(cx + Math.cos(i * .5236) * r * .86, cy + Math.sin(i * .5236) * r * .86) } x.stroke() }
-      if (g.kind === 'plant') { const n = Math.min(g.count, 60), cols = Math.max(1, Math.round(Math.sqrt(n * gw / gd))), rs = Math.ceil(n / cols), r = Math.max(7, Math.min(gw / cols, gd / rs, 60) * .46); for (let i = 0; i < n; i++) circle(l + (i % cols + .5) * gw / cols, t + (Math.floor(i / cols) + .5) * gd / rs, r, 'rgba(11,142,54,.3)') }
-      if (old.includes(g.kind)) { if (g.kind === 'house' || g.kind === 'furniture') marks.push([cx, cy, g.label, gw]) }
-      else { let i = key.findIndex(q => q[0] === g.label); if (i < 0) i = key.push([g.label, 0, g.kind]) - 1; key[i][1] += g.count; marks.push([cx, cy, i + 1]) }
+    const outline = () => { x.beginPath(); p.corners.forEach(([a, b], i) => i ? x.lineTo(X(a), Y(b)) : x.moveTo(X(a), Y(b))); x.closePath() };
+    // draws one shape around its own middle, turned the way it stands
+    const at = (g, paint) => { x.save(); x.translate(X(g.x), Y(g.y)); x.rotate(g.turn * Math.PI / 180); const w = Math.max(8, g.w * k), d = Math.max(8, g.d * k); x.strokeStyle = INK; x.lineWidth = 2; paint(w, d, -w / 2, -d / 2); x.restore() };
+    x.save(); outline(); x.fillStyle = '#fbfbf8'; x.fill(); x.clip();
+    p.shapes.filter(g => order.includes(g.kind)).sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind)).forEach(g => {
+      at(g, (w, d, l, t) => {
+        if (g.kind === 'lawn') { x.fillStyle = 'rgba(11,142,54,.10)'; x.fillRect(l, t, w, d); x.fillStyle = 'rgba(11,142,54,.45)'; for (let i = 0; i < w * d / 900; i++) x.fillRect(l + (i * 97.31 % 1000) / 1000 * w, t + (i * 57.77 % 1000) / 1000 * d, 2, 5) }
+        if (g.kind === 'paving') { x.fillStyle = '#f3f1ea'; x.fillRect(l, t, w, d); x.lineWidth = 1; x.strokeStyle = '#0004'; x.beginPath(); const u = Math.max(18, k * .6); for (let i = l; i <= l + w; i += u) { x.moveTo(i, t); x.lineTo(i, t + d) } for (let j = t; j <= t + d; j += u) { x.moveTo(l, j); x.lineTo(l + w, j) } x.stroke(); x.strokeStyle = INK; x.lineWidth = 2; x.strokeRect(l, t, w, d) }
+        if (g.kind === 'bed') { x.fillStyle = 'rgba(131,160,128,.28)'; x.fillRect(l, t, w, d); x.strokeStyle = GREEN; x.strokeRect(l, t, w, d) }
+        if (g.kind === 'house') { x.beginPath(); x.rect(l, t, w, d); x.save(); x.clip(); x.fillStyle = '#e9e9e4'; x.fillRect(l, t, w, d); x.lineWidth = 1; x.strokeStyle = '#0003'; x.beginPath(); for (let i = -d; i < w; i += 22) { x.moveTo(l + i, t + d); x.lineTo(l + i + d, t) } x.stroke(); x.restore(); x.lineWidth = 3; x.strokeRect(l, t, w, d) }
+        if (g.kind === 'furniture') { x.fillStyle = '#fff'; x.fillRect(l, t, w, d); x.strokeStyle = '#0009'; x.strokeRect(l, t, w, d) }
+        if (g.kind === 'pool') { x.fillStyle = '#d5e8f0'; x.fillRect(l, t, w, d); x.lineWidth = 3; x.strokeRect(l, t, w, d); x.lineWidth = 1.5; x.strokeRect(l + 9, t + 9, Math.max(1, w - 18), Math.max(1, d - 18)) }
+        if (g.kind === 'pond') { x.beginPath(); x.ellipse(0, 0, w / 2, d / 2, 0, 0, 7); x.fillStyle = '#d5e8f0'; x.fill(); x.lineWidth = 3; x.stroke(); x.beginPath(); x.ellipse(0, 0, w * .4, d * .4, 0, 0, 7); x.lineWidth = 1.2; x.stroke() }
+        if (g.kind === 'water feature') { const r = Math.min(w, d) / 2; [1, .66, .33].forEach(q => circle(0, 0, r * q, q === 1 ? '#dfeaf0' : 0)) }
+        if (g.kind === 'light') { x.fillStyle = '#e0a100'; for (let i = 0; i < Math.min(g.count, 60); i++) { const q = g.count > 1 ? i / (g.count - 1) : .5; x.beginPath(); x.arc(w > d ? l + 8 + q * (w - 16) : 0, w > d ? 0 : t + 8 + q * (d - 16), 8, 0, 7); x.fill() } }
+        if (g.kind === 'tree') { const r = Math.max(26, Math.min(w, d) / 2); circle(0, 0, r, 'rgba(11,142,54,.18)'); x.lineWidth = 1.2; x.beginPath(); for (let i = 0; i < 12; i++) { x.moveTo(0, 0); x.lineTo(Math.cos(i * .5236) * r * .86, Math.sin(i * .5236) * r * .86) } x.stroke() }
+        if (g.kind === 'plant') { const n = Math.min(g.count, 60), cols = Math.max(1, Math.min(n, Math.round(Math.sqrt(n * w / d)))), rows = Math.ceil(n / cols), r = Math.max(10, Math.min(w / cols, d / rows, 80) * .46); for (let i = 0; i < n; i++) circle(l + (i % cols + .5) * w / cols, t + (Math.floor(i / cols) + .5) * d / rows, r, 'rgba(11,142,54,.3)') }
+      });
+      if (g.kind === 'house' || g.kind === 'furniture') marks.push([g, g.label]); else mark(g);
     });
-    x.restore(); x.strokeStyle = INK; x.lineWidth = 4; x.strokeRect(X(0), Y(0), w * s, d * s);
-    marks.forEach(([cx, cy, t, gw]) => { if (typeof t === 'string') { if (gw > t.length * 11) x.say(t, cx, cy + 8, 22, 600, INK, 'center'); return } x.strokeStyle = '#fff'; x.lineWidth = 3; circle(cx, cy, 21, INK); x.say(t, cx, cy + 8, 23, 800, '#fff', 'center') });
-    x.say(`about ${p.width} m`, X(50), Y(0) - 22, 28, 600, INK, 'center'); x.save(); x.translate(X(0) - 24, Y(50)); x.rotate(-Math.PI / 2); x.say(`about ${p.depth} m`, 0, 0, 28, 600, INK, 'center'); x.restore(); x.say('The photo was taken from this side', X(50), Y(100) + 42, 24, 400, GREY, 'center');
-    let y = 330; const lx = M + 1580, lw = W - M - lx, stepY = Math.min(58, (H - 720) / Math.max(1, key.length));
-    key.forEach(([t, n, kind], i) => { x.strokeStyle = INK; circle(lx + 20, y - 8, 18, INK); x.say(i + 1, lx + 20, y, 21, 800, '#fff', 'center'); const area = ['lawn', 'paving', 'bed', 'leafy wall'].includes(kind); x.wrap(area ? t : `${n} × ${t}`, lx + 56, y, 26, lw - 56, INK, 600); y += stepY });
-    x.wrap('Sizes and positions are approximate. They come from one photo and must be checked on site before any work starts. Quantities are in the item list.', lx, H - 270, 24, lw, GREY);
+    x.restore();
+    // walls that are seen are solid, the rest of the outline is only assumed and stays dashed
+    const n = p.corners.length; x.lineCap = 'square'; x.strokeStyle = INK;
+    p.corners.forEach(([a, b, seen], i) => { const [c, d] = p.corners[(i + 1) % n], long = Math.hypot(c - a, d - b); x.lineWidth = seen ? 11 : 3; x.setLineDash(seen ? [] : [14, 14]); x.beginPath(); x.moveTo(X(a), Y(b)); x.lineTo(X(c), Y(d)); x.stroke(); x.setLineDash([]);
+      if (seen && long * k > 90) { let nx = (d - b) / long, ny = (a - c) / long; const m = [(a + c) / 2 + nx * .05, (b + d) / 2 + ny * .05]; if (within(m)) { nx = -nx; ny = -ny } let turn = Math.atan2(d - b, c - a); if (Math.abs(turn) > Math.PI / 2 + .01) turn += Math.PI; x.save(); x.translate(X((a + c) / 2) + nx * 34, Y((b + d) / 2) + ny * 34); x.rotate(turn); x.say(`about ${long.toFixed(1)} m`, 0, 8, 24, 600, INK, 'center'); x.restore() } });
+    x.lineCap = 'butt';
+    p.shapes.filter(g => onWall.includes(g.kind)).forEach(g => {
+      at(g, (w, d, l) => {
+        if (g.kind === 'window') { x.fillStyle = '#fff'; x.fillRect(l, -8, w, 16); x.strokeRect(l, -8, w, 16); x.beginPath(); x.moveTo(l, 0); x.lineTo(l + w, 0); x.stroke() }
+        if (g.kind === 'door') { x.fillStyle = '#fff'; x.fillRect(l, -8, w, 16); x.lineWidth = 3; x.beginPath(); x.moveTo(l, -8); x.lineTo(l, 8); x.moveTo(l + w, -8); x.lineTo(l + w, 8); x.stroke() }
+        if (g.kind === 'leafy wall') { x.fillStyle = GREEN; x.fillRect(l, -10, w, 20) }
+      }); if (g.kind === 'leafy wall') mark(g);
+    });
+    function within([a, b]) { let on = false; p.corners.forEach(([c, d], i) => { const [e, f] = p.corners[(i + 1) % n]; if ((d > b) !== (f > b) && a < (e - c) * (b - d) / (f - d) + c) on = !on }); return on }
+    function mark(g) { let i = key.findIndex(q => q[0] === g.label); if (i < 0) i = key.push([g.label, 0, g.kind]) - 1; key[i][1] += g.count; marks.push([g, i + 1]) }
+    const placed = []; marks.forEach(([g, t]) => {
+      let cx = X(g.x), cy = Y(g.y); if (typeof t === 'string') { if (Math.max(g.w, g.d) * k > t.length * 11) x.say(t, cx, cy + 8, 22, 600, INK, 'center'); return }
+      for (let i = 0; i < 12 && placed.some(([a, b]) => Math.hypot(a - cx, b - cy) < 44); i++) { cx = X(g.x) + Math.cos(i * 1.1) * 46; cy = Y(g.y) + Math.sin(i * 1.1) * 46 } placed.push([cx, cy]); x.strokeStyle = '#fff'; x.lineWidth = 3; circle(cx, cy, 21, INK); x.say(t, cx, cy + 8, 23, 800, '#fff', 'center')
+    });
+    x.say('The photo was taken from this side', X(p.width / 2), Math.min(H - 130, Y(p.depth) + 62), 24, 400, GREY, 'center');
+    let y = 330; const lx = M + 1580, lw = W - M - lx, stepY = Math.min(58, (H - 760) / Math.max(1, key.length));
+    key.forEach(([t, c, kind], i) => { x.strokeStyle = INK; x.lineWidth = 2; circle(lx + 20, y - 8, 18, INK); x.say(i + 1, lx + 20, y, 21, 800, '#fff', 'center'); const area = ['lawn', 'paving', 'bed', 'leafy wall', 'pool', 'pond'].includes(kind); x.wrap(area ? t : `${c} × ${t}`, lx + 56, y, 26, lw - 56, INK, 600); y += stepY });
+    x.wrap('Solid walls are seen in the photo, dashed lines are assumed. Sizes and positions are approximate. They come from one photo and must be checked on site before any work starts. Quantities are in the item list.', lx, H - 310, 24, lw, GREY);
   }
   // a pencil drawing of the finished picture
   function pencil(src) {
