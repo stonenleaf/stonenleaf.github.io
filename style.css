@@ -162,9 +162,15 @@ legend,.fl label{font-weight:600;font-size:17px;letter-spacing:-.01em}.fl{align-
 .under{grid-column:1/-1;border-top:1px solid #0003;padding-top:30px}.under h3{font-size:clamp(30px,3.4vw,52px)!important}.gw{list-style:none;padding:0;margin:20px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:26px 28px}.res .gw li{display:block;border:0;padding:0}.gw b{display:block;font-size:18px;margin-bottom:4px}.gw span{display:block;font-size:15px;line-height:1.5}.uc{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin-top:34px;font-size:18px}.uc b{font-size:24px;letter-spacing:-.03em}.uc .go{margin:0}
 .mkh{margin-top:-6px}.mkb[hidden]+.mkh{margin-top:12px}.mkh[hidden]{display:none}a.btn{text-decoration:none;color:inherit}a.btn.dark{color:#fff}
 /* every group of buttons keeps its distance, side by side or stacked */
-.acts{display:flex;flex-wrap:wrap;gap:14px}.acts .go{margin:0!important}.acts+.fine{margin-top:18px}.acts .fine{flex:1 0 100%;margin:0;order:9}.res .acts{margin-top:24px}.go[hidden]{display:none}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;max-width:660px}@media(max-width:899px){.acts{grid-template-columns:1fr;max-width:none}}.acts .go{margin:0!important;display:flex;align-items:center;justify-content:center;text-align:center;padding-left:12px;padding-right:12px;min-height:58px}.acts .go[hidden]{display:none}.acts+.fine{margin-top:18px}.acts .fine{grid-column:1/-1;margin:0;order:9}.res .acts{margin-top:24px}.go[hidden]{display:none}
 .top .w,.top:not(.d) .mn,.top:not(.d) .logo{filter:drop-shadow(0 1px 5px rgb(0 0 0/.55))}
 /* phones: a fast flick stops at the start of the next section; longer sections still scroll freely inside */
 @media(max-width:760px) and (pointer:coarse){html{scroll-snap-type:y mandatory}main>section{scroll-snap-align:start;scroll-snap-stop:always}
 @supports(-webkit-touch-callout:none){html{scroll-snap-type:y proximity}}}
 .hb p{white-space:nowrap}@media(min-width:900px){.hb br{display:none}}
+/* the visits: three equal boxes, words lined up on the left in the middle of each */
+.bxs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}.bxs button{display:grid;place-items:center;min-height:72px;padding:12px 6px;border:1px solid #0004;transition:background .4s,color .4s}.bxs span{text-align:left;font-size:15px;font-weight:600;line-height:1.3;pointer-events:none}.bxs [aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+/* the menu: the leaf of the logo, very faint, behind three green lines */
+.top .mn{width:48px;height:48px;padding:0!important;margin-right:-8px}.mn svg{display:block;width:48px;height:48px;fill:none;stroke-linecap:round;stroke-linejoin:round}.lf{stroke:#fff;stroke-width:1.1;opacity:.6}.cs{stroke:#fff;stroke-width:4.2}.ln{stroke:var(--green);stroke-width:2.6}.top.d .lf{stroke:var(--green);opacity:.4}.top.d .cs{opacity:0}
+/* boxes of one group are all one size */
+#xs .chips:not(.duo),#xk,#chave{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));grid-auto-rows:1fr;gap:8px}#xs .chips:not(.duo) label,#xk label,#chave label{display:grid;min-width:0}#xs .chips:not(.duo) label>span,#xk span,#chave span{display:flex;flex-direction:column;justify-content:center;min-width:0}.quick button{width:188px}.pb button{min-width:108px}
