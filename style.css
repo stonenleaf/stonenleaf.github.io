@@ -165,14 +165,14 @@ legend,.fl label{font-weight:600;font-size:17px;letter-spacing:-.01em}.fl{align-
 .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;max-width:660px}@media(max-width:899px){.acts{grid-template-columns:1fr;max-width:none}}.acts .go{margin:0!important;display:flex;align-items:center;justify-content:center;text-align:center;padding-left:12px;padding-right:12px;min-height:58px}.acts .go[hidden]{display:none}.acts+.fine{margin-top:18px}.acts .fine{grid-column:1/-1;margin:0;order:9}.res .acts{margin-top:24px}.go[hidden]{display:none}
 .top .w,.top:not(.d) .mn,.top:not(.d) .logo{filter:drop-shadow(0 1px 5px rgb(0 0 0/.55))}
 /* phones: a fast flick stops at the start of the next section; longer sections still scroll freely inside */
-@media(max-width:760px) and (pointer:coarse){html{scroll-snap-type:y mandatory}main>section{scroll-snap-align:start;scroll-snap-stop:always}
+@media(pointer:coarse){html{scroll-snap-type:y mandatory}main>section{scroll-snap-align:start;scroll-snap-stop:always}
 @supports(-webkit-touch-callout:none){html{scroll-snap-type:y proximity}}}
 .po{display:grid;--s:min(19vw,15svh,124px);white-space:nowrap;line-height:1;font-size:clamp(15px,1.3vw,19px);font-weight:600}.po span{padding-left:.12em}.po b{font-size:var(--s);font-weight:250;letter-spacing:-.055em;line-height:.8;margin:-3px 0 0 -.045em;padding-bottom:.08em}.po b+span{margin:2px 0 4px}
 .hero::after{background:linear-gradient(#0005,#0000 30%,#0000 42%,#0009)}@media(max-width:899px){.hb{flex-direction:column;align-items:flex-start}}
 /* the visits: three equal boxes, words lined up on the left in the middle of each */
 .bxs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}.bxs button{display:grid;place-items:center;min-height:72px;padding:12px 6px;border:1px solid #0004;transition:background .4s,color .4s}.bxs span{text-align:left;font-size:15px;font-weight:600;line-height:1.3;pointer-events:none}.bxs [aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
 /* the menu: the leaf of the logo, very faint, behind three green lines */
-.top .mn{width:48px;height:48px;padding:0!important;margin-right:-8px}.mn svg{display:block;width:48px;height:48px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;transition:stroke .4s}.top.d .mn:not(.w) svg{stroke:var(--green)}
+.top .mn{width:48px;height:48px;padding:0!important;margin-right:-13px}.mn svg{display:block;width:48px;height:48px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;transition:stroke .4s}.top.d .mn:not(.w) svg{stroke:var(--ink)}
 /* boxes of one group are all one size */
 #xs .chips:not(.duo),#xk,#chave{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));grid-auto-rows:1fr;gap:8px}#xs .chips:not(.duo) label,#xk label,#chave label{display:grid;min-width:0}#xs .chips:not(.duo) label>span,#xk span,#chave span{display:flex;flex-direction:column;justify-content:center;min-width:0}.quick button{width:188px}.pb button{min-width:108px}
 /* waiting: words, a number that climbs and a line with light running along it */
@@ -181,10 +181,18 @@ legend,.fl label{font-weight:600;font-size:17px;letter-spacing:-.01em}.fl{align-
 .rt{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;color:var(--ink);padding:14px 30px;min-height:50px;font-weight:700;box-shadow:0 2px 20px #0004}
 @media(prefers-reduced-motion:reduce){.pg u::after{animation:run 2.4s linear infinite!important}}
 .rt{white-space:nowrap}
-#menu nav{position:relative;padding-bottom:96px}#menu a[aria-current]{color:var(--mist)}#menu nav p{position:absolute;left:var(--pad);bottom:calc(28px + env(safe-area-inset-bottom));margin:0;font-size:14px;opacity:.75}
+#menu nav{position:relative;padding-bottom:96px}#menu a{position:relative}#menu a[aria-current]{color:#5fdc84}#menu a[aria-current]::before{content:"";position:absolute;left:-12px;top:22%;bottom:18%;width:3px;border-radius:2px;background:currentColor}#menu nav p{position:absolute;left:var(--pad);bottom:calc(28px + env(safe-area-inset-bottom));margin:0;font-size:14px;opacity:.75}
 @media(max-height:560px){.po{display:block;font-size:18px}.po b{font:inherit;letter-spacing:0;margin:0;padding:0}.po span{padding:0;margin:0!important}}
 /* the three bars turn into the cross in the same place; the emblem stands over the menu entries */
-#menu .x{top:14px;right:calc(var(--pad) - 8px);padding:0}#menu .x svg{width:48px;height:48px;margin:0;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round}#menu .x path{transform-origin:22px 22px;vector-effect:non-scaling-stroke;transform:rotate(45deg) scaleX(1.27);animation:x1 .4s var(--ease)}#menu .x path:nth-child(2){opacity:0;transform:none;animation-name:x2}#menu .x path:nth-child(3){transform:rotate(-45deg) scaleX(1.27);animation-name:x3}
-@keyframes x1{from{transform:translateY(-6.5px) rotate(0) scaleX(1)}}@keyframes x2{from{opacity:1}}@keyframes x3{from{transform:translateY(6.5px) rotate(0) scaleX(1)}}
-#menu .em{position:fixed;z-index:3;left:var(--pad);top:16px;width:auto;height:44px}body:has(#menu[open]) .top{opacity:0}
+#menu .x{top:14px;right:calc(var(--pad) - 13px);padding:0}#menu .x svg{width:48px;height:48px;margin:0;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round}#menu .x path{transform-origin:22px 22px;vector-effect:non-scaling-stroke;transform:rotate(45deg) scaleX(1.26);animation:x1 .4s var(--ease)}#menu .x path:nth-child(2){opacity:0;transform:none;animation-name:x2}#menu .x path:nth-child(3){transform:rotate(-45deg) scaleX(1.26);animation-name:x3}
+@keyframes x1{from{transform:translateY(-6px) rotate(0) scaleX(1)}}@keyframes x2{from{opacity:1}}@keyframes x3{from{transform:translateY(6px) rotate(0) scaleX(1)}}
+#menu .em{position:fixed;z-index:3;left:var(--pad);top:20px;width:auto;height:36px}body:has(#menu[open]) .top{opacity:0}
 @media(max-height:700px){#menu nav{padding-top:84px}}
+/* the words take the light of the hour, with a soft glow that drifts across them */
+.hrs button,.day .t p{color:var(--t0,#fff)}.day h2{background:linear-gradient(100deg,var(--t0,#fff) 30%,var(--t1,#fff) 50%,var(--t0,#fff) 70%) 50% 0/260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:lit 11s ease-in-out infinite alternate}.day h2{padding-bottom:.16em;margin-bottom:-.16em}
+@keyframes lit{from{background-position:85% 0}to{background-position:15% 0}}@media(prefers-reduced-motion:reduce){.day h2{animation:none}}
+/* a phone hides its address bar on the way down, so the screen grows: whole-screen sections fill the taller screen, and what stands at their foot stays above the bar */
+@supports(height:100lvh){@media(pointer:coarse){:root{--bar:calc(100lvh - 100svh)}.hero,.day,.see,.sto{height:100lvh}.hb{bottom:calc(28px + var(--bar))}.day .t{bottom:calc(clamp(166px,22vh,200px) + var(--bar))}.arc{bottom:calc(62px + var(--bar))}.hrs{bottom:calc(12px + var(--bar))}.pin{height:calc(100% - var(--bar))}.sto .b{bottom:calc(clamp(24px,5vh,54px) + var(--bar))}}}
+/* the title of a section lands just under the top bar, on the way down and on the way up */
+.say,.how,.end{padding-top:clamp(84px,11vh,120px)}.col,.mine{padding-top:clamp(64px,8vh,92px)}
+.birds{position:absolute;z-index:3;left:0;top:0;width:100%;height:72%;pointer-events:none}

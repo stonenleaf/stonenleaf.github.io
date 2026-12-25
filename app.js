@@ -57,12 +57,15 @@ const words = [...say.children];
 
 /* ---------- dawn to night ---------- */
 const TIMES = ['Dawn', 'Morning', 'Midday', 'Dusk', 'Night'], skies = document.querySelectorAll('.day>img');
+// the light of each hour on the words: [the letters, the glow that drifts across them], as red, green, blue
+const TINTS = [[[255, 241, 237], [255, 214, 206]], [[255, 250, 240], [255, 233, 192]], [[255, 255, 255], [255, 247, 222]], [[255, 241, 226], [255, 207, 160]], [[240, 246, 255], [188, 217, 250]]];
 const sun = $('#sun'), orb = $('#orb'), day = $('#day');
 let toured = still, grab = null, at = 0, want = 0, gliding = 0;
 function setDay(v) {
   v = cl(v, 0, 100); sun.value = v; const t = v / 100;
   orb.setAttribute('cx', (1 - t) ** 2 * 10 + 2 * (1 - t) * t * 280 + t * t * 550); orb.setAttribute('cy', (1 - t) ** 2 * 78 - 2 * (1 - t) * t * 52 + t * t * 78);
   const at = t * (TIMES.length - 1); skies.forEach((s, i) => s.style.opacity = i ? sm(i - .85, i - .15, at) : 1);
+  const h = Math.min(3, Math.floor(at)); [0, 1].forEach(g => day.style.setProperty('--t' + g, `rgb(${TINTS[h][g].map((c, i) => Math.round(c + (TINTS[h + 1][g][i] - c) * (at - h)))})`));
   const n = TIMES[Math.round(at)];
   $('#orbh').setAttribute('cx', orb.getAttribute('cx')); $('#orbh').setAttribute('cy', orb.getAttribute('cy')); [...$('#hrs').children].forEach(b => b.classList.toggle('on', b.textContent === n));
   if ($('#dayw').textContent !== n) $('#dayw').textContent = n; sun.setAttribute('aria-valuetext', n);
@@ -470,7 +473,7 @@ async function sendDrawing(b, d, say = b.nextElementSibling, host) {
   const was = b.textContent, kind = d.set.full && !d.set.jobs?.night ? 'again' : 'file', end = host ? waiting(host, kind) : waiting(say, kind, true); b.disabled = true; b.textContent = 'Drawing it up'; if (d.set.full && !d.set.jobs?.night) say.textContent = 'We add your pictures from dawn to night. About a minute.';
   try {
     const views = await hoursFor(d);
-    if (!window.exportDrawing) await new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js?v=16'; s.onload = y; s.onerror = n; document.head.append(s) });
+    if (!window.exportDrawing) await new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js?v=19'; s.onload = y; s.onerror = n; document.head.append(s) });
     const Q = quote(d.cart), file = await exportDrawing({ set: d.set, views: views.map(([t, p]) => [t, p.after]), title: d.place === 'in' ? 'Room layout' : 'Garden layout', facts: `${d.sample ? 'Sample garden' : 'From the visitor’s photo'}, about ${d.size} m². ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`, lines: [...grouped(Q, l => [[nameOf(l), l.id === 'setup' || !N[l.id][1] ? '' : amount(l.id, l.q), aed(l.sum)]], t => [[t]], (h, l) => [...h, ...l]).flat(), [`VAT, ${PRICES.vat}%`, '', aed(Q.vat)]], total: aed(Q.total),
       data: { format: 'stonenleaf-design-1', made: new Date().toISOString(), place: d.place === 'in' ? 'indoors' : 'outdoors', square_metres: d.size, currency: 'AED', items: Q.lines.map(l => ({ id: l.id, name: nameOf(l), group: KINDS[kindOf(l.id)], quantity: l.q, unit: N[l.id]?.[1] || 'job', price: l.unit, sum: l.sum })), net: Q.net, vat: Q.vat, total: Q.total, keep_clear: JSON.parse(d.marks || '[]'), layout: d.set.plan || null } });
     const f = new File([file], 'stonenleaf-drawing.pdf', { type: 'application/pdf' });
@@ -635,6 +638,39 @@ function frame() {
   if (!still && scrollY < vh) hero.style.translate = `0 ${scrollY * .12}px`;
   r = day.getBoundingClientRect(); if (r.top < vh * .35 && r.bottom > vh * .5) tour();
 }
+/* ---------- one section at a time with a mouse wheel, a trackpad or the keyboard ---------- */
+// Phones and tablets do this by themselves. Inside a section taller than the screen the page scrolls as usual; only its end is a stop.
+if (!still && matchMedia('(pointer:fine)').matches) {
+  let moving = 0, quiet = 0, push = 0, aim = 0, last = 0, size = 0;
+  const room = () => document.documentElement.scrollHeight - innerHeight, jump = y => scrollTo({ top: y, behavior: 'instant' });
+  const stops = () => { const all = []; for (const s of secs) { const a = Math.round(s.getBoundingClientRect().top + scrollY), b = a + s.offsetHeight - innerHeight; all.push([Math.min(a, room()), Math.min(b - a < innerHeight * .06 ? a : b, room())]) } return all };
+  const travel = to => { const from = scrollY, t0 = performance.now(), long = cl(420 + Math.abs(to - from) * .45, 480, 900), id = moving = t0 || 1; const step = now => { if (moving !== id) return; const t = cl((now - t0) / long); jump(from + (to - from) * (1 - (1 - t) ** 3)); if (t < 1) requestAnimationFrame(step); else { moving = 0; aim = to } }; requestAnimationFrame(step) };
+  // where a move of dy leads: null while there is more of this section to read, or the place to stop
+  const next = dy => {
+    const all = stops(), y = scrollY, from = performance.now() - last < 200 ? aim : y;
+    if (dy > 0) { const i = all.findLastIndex(q => q[0] <= y + 2); if (i < 0) return null; const [, end] = all[i]; if (end - y > 2) return from + dy < end ? null : end; const n = all.find(q => q[0] > y + 2); return n ? n[0] : null }
+    const i = all.findLastIndex(q => q[0] <= y + 2); if (i < 0) return null; const [top] = all[i]; if (y - top > 2) return from + dy > top ? null : top; const p = all.slice(0, i).findLast(q => q[1] < y - 2); return p ? p[1] : null;
+  };
+  // a list or a window that can still scroll by itself keeps the wheel
+  const own = (e, dy) => { for (let n = e.target; n && n !== document.body && n.nodeType === 1; n = n.parentElement) { if (n.tagName === 'DIALOG') return true; if (n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY) && (dy > 0 ? n.scrollTop + n.clientHeight < n.scrollHeight - 1 : n.scrollTop > 0)) return true } return false };
+  addEventListener('wheel', e => {
+    if (e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || !e.deltaY || innerHeight < 480 || document.querySelector('dialog[open]')) return;
+    const dy = e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerHeight : 1), now = performance.now(), gap = now - quiet, more = Math.abs(dy) > size * 1.6 + 8; quiet = now; size = gap > 200 ? Math.abs(dy) : Math.max(Math.abs(dy), size * .92);
+    if (moving) { e.preventDefault(); return }
+    if (own(e, dy)) return;
+    // what is left of the last push of a trackpad does not carry on into the next section
+    if (now - landed < 260 && gap < 120 && !more) { e.preventDefault(); landed = now; return }
+    const to = next(dy); if (to === null) { aim = (now - last < 200 ? aim : scrollY) + dy; last = now; push = 0; return }
+    e.preventDefault(); push = gap > 300 || Math.sign(push) !== Math.sign(dy) ? dy : push + dy; if (Math.abs(push) < 24) return; push = 0; go(to);
+  }, { passive: false });
+  let landed = 0; const go = to => { travel(to); const wait = () => moving ? requestAnimationFrame(wait) : landed = performance.now(); requestAnimationFrame(wait) };
+  addEventListener('keydown', e => {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]') || innerHeight < 480) return;
+    const page = innerHeight * .86, dy = { PageDown: page, PageUp: -page, ' ': e.shiftKey ? -page : page, ArrowDown: 90, ArrowUp: -90 }[e.key]; if (!dy || e.target.closest('input,textarea,select,[contenteditable]') || e.key === ' ' && e.target.closest('button,a,summary,label')) return;
+    e.preventDefault(); if (moving) return; const to = next(dy); go(to === null ? cl(scrollY + dy, 0, room()) : to);
+  });
+  for (const k of ['pointerdown', 'hashchange']) addEventListener(k, () => moving = 0);
+}
 top_.addEventListener('focusin', () => { away = false; top_.classList.remove('off') });
 let tick = 0; addEventListener('scroll', () => { if (!tick) { tick = 1; requestAnimationFrame(() => { tick = 0; frame() }) } }, { passive: true });
 addEventListener('resize', () => { wide = innerWidth / innerHeight > 1; fitWord(); frame() }); document.fonts?.ready.then(fitWord);
@@ -660,3 +696,27 @@ if (!still && window.IntersectionObserver) {
     e.preventDefault(); t0.go = 1; scrollBy({ top: dy > 0 ? top : low + 16, behavior: still ? 'auto' : 'smooth' });
   }, { passive: false });
 }
+
+/* ---------- a few birds cross the sky once, when the page opens ---------- */
+function birds() {
+  const box = $('.hero'), c = document.createElement('canvas'), g = c.getContext('2d'); if (!g || scrollY > innerHeight * .3) return;
+  c.className = 'birds'; c.setAttribute('aria-hidden', 'true'); box.append(c); const k = Math.min(2, devicePixelRatio || 1), W = c.clientWidth, H = c.clientHeight; c.width = W * k; c.height = H * k; g.scale(k, k);
+  // each bird: how far behind the first, how high, how big, its own beat
+  const unit = cl(W * .034, 13, 34), flock = [[0, .47, 1], [.075, .4, .84], [.1, .55, .9], [.17, .35, .7], [.2, .49, .76], [.27, .6, .62], [.33, .43, .55]].map(([late, y, size], i) => ({ late, y, size: size * unit, beat: 15.5 + i * 1.3 % 3, from: i * 2.1, sway: i * 1.7 }));
+  const LONG = 3400, yaw = .5, tip = .62, cy = Math.cos(yaw), sy = Math.sin(yaw), ct = Math.cos(tip), st = Math.sin(tip);
+  const one = (b, x, y, turn, t) => {
+    // the wing has a shoulder and a wrist; the hand follows the arm a little later, and now and then the bird glides
+    const rest = .5 + .5 * Math.sin(t * 2.3 + b.sway), a = (.62 * Math.sin(t * b.beat + b.from) * (.35 + .65 * rest)) + .16, h = a - .5 * Math.cos(t * b.beat + b.from) * (.35 + .65 * rest) - .12, s = b.size;
+    const p = (f, up, side) => { const q = f * cy + side * sy, d = -f * sy + side * cy; return [q * s, -(up * ct + d * st) * s] };
+    const wing = m => { const wr = .52, wx = wr * Math.cos(a), wy = wr * Math.sin(a), ex = wx + .72 * Math.cos(h), ey = wy + .72 * Math.sin(h), P = (f, u, z) => p(f, u, z * m), q = (c1, to) => g.quadraticCurveTo(...c1, ...to);
+      g.beginPath(); g.moveTo(...P(.2, .02, .04)); q(P(.33, wy * .55, wx * .6), P(.27, wy, wx)); q(P(.2, (wy + ey) / 2 + .05, (wx + ex) / 2), P(-.2, ey, ex)); q(P(-.12, (wy + ey) / 2, (wx + ex) / 2), P(-.1, wy, wx)); q(P(-.13, wy * .5, wx * .5), P(-.17, 0, .04)); g.closePath(); g.fill() };
+    g.save(); g.translate(x, y); g.rotate(turn); wing(1);
+    g.beginPath(); g.moveTo(...p(.56, .02, 0)); g.quadraticCurveTo(...p(.4, .13, 0), ...p(.08, .09, 0)); g.quadraticCurveTo(...p(-.3, .05, 0), ...p(-.62, .02, .1)); g.lineTo(...p(-.6, 0, -.1)); g.quadraticCurveTo(...p(-.2, -.11, 0), ...p(.12, -.1, 0)); g.quadraticCurveTo(...p(.42, -.08, 0), ...p(.56, .02, 0)); g.fill(); wing(-1); g.restore();
+  };
+  const t0 = performance.now(), run = now => {
+    const t = (now - t0) / LONG; g.clearRect(0, 0, W, H); if (t > 1.02 || scrollY > innerHeight) { c.remove(); return }
+    for (const b of flock) { const u = t * 1.42 - b.late; if (u < -.05 || u > 1.1) continue; const path = v => [(-.08 + v * 1.18) * W, (b.y + .1 - v * .34 + Math.sin(v * 5 + b.sway) * .018) * H], [x, y] = path(u), [x2, y2] = path(u + .02); g.fillStyle = `rgb(24 31 44/${(.62 + .3 * b.size / unit).toFixed(2)})`; one(b, x, y, Math.atan2(y2 - y, x2 - x), (now - t0) / 1000) }
+    requestAnimationFrame(run);
+  }; requestAnimationFrame(run);
+}
+if (!still) { const fly = () => setTimeout(birds, 900); document.readyState === 'complete' ? fly() : addEventListener('load', fly, { once: true }) }
