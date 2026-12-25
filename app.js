@@ -147,6 +147,29 @@ addEventListener('pointermove', e => { if (pull) pullTo(e.clientX) });
 
 /* ---------- picture your space ---------- */
 const store = { get() { try { return JSON.parse(localStorage.snl || '{}') } catch { return {} } }, set(o) { try { localStorage.snl = JSON.stringify({ ...store.get(), ...o }) } catch { } } };
+/* ---------- waiting ---------- */
+// how many seconds each thing takes. It learns from this visitor's own waits.
+const TOOK = { read: 8, picture: 42, again: 32, care: 14, file: 5, ...store.get().took };
+async function service(path, body) {
+  const stop = new AbortController, t = setTimeout(() => stop.abort(), 200000), from = Date.now();
+  try {
+    const r = await fetch(`${PICTURE_SERVICE}/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ visitor: visitor(), ...body }), signal: stop.signal }), d = await r.json();
+    if (!r.ok) throw Object.assign(Error(d.message || ''), { status: r.status });
+    TOOK[path] = Math.max(3, Math.round((TOOK[path] + (Date.now() - from) / 1000) / 2)); store.set({ took: TOOK }); return d;
+  } catch (e) { throw stop.signal.aborted ? Error('This took far too long, so we stopped it. Please try again.') : e } finally { clearTimeout(t) }
+}
+// A bar that follows the usual time, slows near the end and never stands still. It is full when the work is done.
+function waiting(host, kind, inline) {
+  host.querySelector?.(':scope>.rt')?.remove(); const bar = document.createElement('div'), from = performance.now(), T = TOOK[kind] * 1000; bar.className = `pg${inline ? ' in' : ''}`; bar.innerHTML = '<b></b><i><u></u></i>'; bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', 'Working on it');
+  if (inline) host.after(bar); else { host.append(bar); host.classList.add('busy') }
+  const [n, line] = bar.children, put = p => { n.textContent = `${Math.floor(p * 100)}%`; bar.setAttribute('aria-valuenow', Math.floor(p * 100)); line.firstChild.style.width = `${p * 100}%` };
+  const step = () => { const q = (performance.now() - from) / T; put(q < 1 ? .88 * q : .88 + .11 * (1 - Math.exp(1.2 - 1.2 * q))) }; step(); const t = setInterval(step, 200); let over = false;
+  return () => { if (over) return; over = true; clearInterval(t); put(1); if (!inline) host.classList.remove('busy'); bar.classList.add('ok'); setTimeout(() => bar.remove(), 450) };
+}
+// the waits on a picture: shown and hidden with the scan line that was there already
+document.querySelectorAll('.wait').forEach(w => { let end = null; new MutationObserver(() => { if (!w.hidden && !end) end = waiting(w.parentNode, w.dataset.k || 'picture'); else if (w.hidden && end) { end(); end = null } }).observe(w, { attributes: true, attributeFilter: ['hidden'] }) });
+// after a failure that may pass, one tap tries again, right on the picture
+function retry(host, err, act) { host.querySelector(':scope>.rt')?.remove(); if (err.status && err.status < 500) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'rt'; b.textContent = 'Try again'; b.onclick = () => { b.remove(); act() }; host.append(b) }
 const visitor = () => { let id = store.get().id; if (!id) store.set({ id: id = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('') }); return id };
 $('#priv').hidden = !PICTURE_SERVICE;
 const LOOKS = {
@@ -217,9 +240,9 @@ const skip = new Set; // what the visitor took out of a suggested design
 let hint = null; // what the service suggests for this photo: a look, plants, and how long the main wall is
 // Asks the service whether the photo is indoors or out and about how big the space is. The visitor can always change it.
 async function readSpace() {
-  const me = run; tag('Reading your space'); $('#wait').hidden = false; $('#tmsg').textContent = 'Reading your space'; let d = null; hint = null; $('#show').disabled = true; document.querySelectorAll('[name=place]').forEach(b => b.checked = false); trying?.();
-  try { const r = await fetch(PICTURE_SERVICE + '/read', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ visitor: visitor(), photo }) }); d = await r.json(); if (!r.ok) throw Error(d.message || '') }
-  catch (err) { d = null; if (me === run) $('#msg').textContent = (err instanceof TypeError ? '' : err.message) || ''; if (me === run) $('#msg').textContent = $('#msg').textContent.trim() + ` ${ASK}` }
+  const me = run; tag('Reading your space'); $('#wait').dataset.k = 'read'; $('#wait').hidden = false; $('#tmsg').textContent = 'Reading your space'; let d = null; hint = null; $('#show').disabled = true; document.querySelectorAll('[name=place]').forEach(b => b.checked = false); trying?.();
+  try { d = await service('read', { photo }) }
+  catch (err) { d = null; if (me === run) retry(ph, err, readSpace); if (me === run) $('#msg').textContent = (err instanceof TypeError ? '' : err.message) || ''; if (me === run) $('#msg').textContent = $('#msg').textContent.trim() + ` ${ASK}` }
   if (me === run) { $('#show').disabled = false; $('#tmsg').textContent = d ? '' : ASK }
   if (me !== run) return; $('#wait').hidden = true; tag('Your space today'); if (!d) return;
   { const old = f.dataset.place; $(`[name=place][value=${d.place}]`).checked = true; if (old !== d.place) setPlace(d.place) }
@@ -427,13 +450,12 @@ function price() {
 const drawnBefore = new Map;
 function askPicture(place, look, items, size, from = photo) { const keep = from === photo ? marks : [], k = [place, look, JSON.stringify(items), from.length, from.slice(-60), JSON.stringify(keep)].join(); if (!drawnBefore.has(k)) { const job = newPicture(place, look, items, size, from, keep); drawnBefore.set(k, job); job.catch(() => drawnBefore.delete(k)) } return drawnBefore.get(k) }
 async function newPicture(place, look, items, size, photo, marks) {
-  const r = await fetch(PICTURE_SERVICE + '/picture', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ visitor: visitor(), photo, place, look, items, size, marks }) }), mine = photo, d = await r.json();
-  if (!r.ok) throw Error(d.message || ''); const [a, z, b, y] = await Promise.all([d.picture, d.depth, mine, d.beforeDepth].map(pic)), W = 1024, H = Math.round(W * a.height / a.width), h = Math.round(600 * H / W);
+  const mine = photo, d = await service('picture', { photo, place, look, items, size, marks }); const [a, z, b, y] = await Promise.all([d.picture, d.depth, mine, d.beforeDepth].map(pic)), W = 1024, H = Math.round(W * a.height / a.width), h = Math.round(600 * H / W);
   return { full: d.picture, after: flat(a, W, H), before: flat(b, W, H), depth: flat(z, 600, h), beforeDepth: flat(y, 600, h), plan: d.plan };
 }
 // it takes about 40 seconds, so say what is happening
 const stages = (say, job) => {
-  const t = [['Studying your light', 0], ['Planning the arrangement', 6], ['Placing every plant', 16], ['Drawing your space', 26], ['Almost there', 50]].map(([w, s]) => setTimeout(() => say(w), s * 1000));
+  const t = [['Studying your light', 0], ['Planning the arrangement', 6], ['Placing every plant', 16], ['Drawing your space', 26], ['Almost there', 48], ['Still drawing, not long now', 75]].map(([w, s]) => setTimeout(() => say(w), s * 1000));
   return job.finally(() => t.forEach(clearTimeout));
 };
 // saves a real file to the phone or computer
@@ -444,16 +466,16 @@ async function savePicture(b, pic, name) { const was = b.textContent; b.disabled
 // the picture as it is shown now: before, finished, or at the hour chosen
 const shownNow = (d, bef) => bef.dataset.was ? [d.set.before, 'before'] : [d.now?.full || d.now?.after || d.set.full || d.set.after, d.now?.name || 'picture'];
 // the design as a file for the team
-async function sendDrawing(b, d, say = b.nextElementSibling) {
-  const was = b.textContent; b.disabled = true; b.textContent = 'Drawing it up'; if (d.set.full && !d.set.jobs?.night) say.textContent = 'We add your pictures from dawn to night. About a minute.';
+async function sendDrawing(b, d, say = b.nextElementSibling, host) {
+  const was = b.textContent, kind = d.set.full && !d.set.jobs?.night ? 'again' : 'file', end = host ? waiting(host, kind) : waiting(say, kind, true); b.disabled = true; b.textContent = 'Drawing it up'; if (d.set.full && !d.set.jobs?.night) say.textContent = 'We add your pictures from dawn to night. About a minute.';
   try {
     const views = await hoursFor(d);
-    if (!window.exportDrawing) await new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js?v=9'; s.onload = y; s.onerror = n; document.head.append(s) });
+    if (!window.exportDrawing) await new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js?v=12'; s.onload = y; s.onerror = n; document.head.append(s) });
     const Q = quote(d.cart), file = await exportDrawing({ set: d.set, views: views.map(([t, p]) => [t, p.after]), title: d.place === 'in' ? 'Room layout' : 'Garden layout', facts: `${d.sample ? 'Sample garden' : 'From the visitor’s photo'}, about ${d.size} m². ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`, lines: [...grouped(Q, l => [[nameOf(l), l.id === 'setup' || !N[l.id][1] ? '' : amount(l.id, l.q), aed(l.sum)]], t => [[t]], (h, l) => [...h, ...l]).flat(), [`VAT, ${PRICES.vat}%`, '', aed(Q.vat)]], total: aed(Q.total),
       data: { format: 'stonenleaf-design-1', made: new Date().toISOString(), place: d.place === 'in' ? 'indoors' : 'outdoors', square_metres: d.size, currency: 'AED', items: Q.lines.map(l => ({ id: l.id, name: nameOf(l), group: KINDS[kindOf(l.id)], quantity: l.q, unit: N[l.id]?.[1] || 'job', price: l.unit, sum: l.sum })), net: Q.net, vat: Q.vat, total: Q.total, keep_clear: JSON.parse(d.marks || '[]'), layout: d.set.plan || null } });
     const f = new File([file], 'stonenleaf-drawing.pdf', { type: 'application/pdf' });
     save(f, f.name); say.textContent = views.length > 2 ? SAVED : 'Saved in your downloads, without the evening pictures. They could not be made just now.'; return true;
-  } catch { say.textContent = 'The drawing would not export just now. Please try again.' } finally { b.disabled = false; b.textContent = was }
+  } catch { say.textContent = 'The drawing would not export just now. Please try again.' } finally { end(); b.disabled = false; b.textContent = was }
 }
 let drawn = null, drawn2 = null;
 const mark1 = marker($('#ph'), $('#phb'), $('#mkb'), () => { cv.hidden = $('#pb').hidden = true; $('#phb').hidden = false; $('#phb').src = photo; tag('Draw around each spot to leave out') }, () => { if (drawn && space && drawn.marks === markKey()) { cv.hidden = $('#pb').hidden = false; $('#phb').hidden = true; tag('Drag to look around') } else tag('Your space today'); if (made) price() });
@@ -470,13 +492,13 @@ const turnTo = (b, was) => { b.dataset.was = was ? 1 : ''; b.textContent = was ?
 $('#bef').onclick = e => { const v = !e.target.dataset.was; turnTo(e.target, v); space.before(v); tag(v ? 'Before' : 'After') };
 // the drawing sits beside the picture; its progress is told on the picture itself
 const onTag = t => ({ set textContent(v) { t.textContent = v || 'Drag to look around'; clearTimeout(t.back); if (v === SAVED || /not/.test(v)) t.back = setTimeout(() => { if (t.textContent === v) t.textContent = 'Drag to look around' }, 7000) } });
-$('#ddl').onclick = e => sendDrawing(e.currentTarget, drawn, onTag($('#phn')));
+$('#ddl').onclick = e => sendDrawing(e.currentTarget, drawn, onTag($('#phn')), ph);
 $('#dl').onclick = e => savePicture(e.currentTarget, ...shownNow(drawn, $('#bef')));
 $('#again').onclick = () => { turnTo($('#bef'), false); view1(drawn); space.set(drawn.set); space.play() };
 cv.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') space.look(-.12); if (e.key === 'ArrowRight') space.look(.12) });
 cv.addEventListener('lost', () => { space = null; showBefore() });
 f.addEventListener('submit', async e => {
-  e.preventDefault(); if (!told()) { $('#msg').textContent = ASK; $('#place').scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' }); return } const me = ++run, o = read(), P = options(o)[o.level]; $('#msg').textContent = ''; $('#show').disabled = true; $('#pb').hidden = true; view1(null); $('#wait').hidden = false;
+  e.preventDefault(); if (!told()) { $('#msg').textContent = ASK; $('#place').scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' }); return } const me = ++run, o = read(), P = options(o)[o.level]; $('#msg').textContent = ''; $('#show').disabled = true; $('#pb').hidden = true; view1(null); $('#wait').dataset.k = 'picture'; $('#wait').hidden = false;
   if (innerWidth < 900) ph.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' });
   try {
     if (!Object.keys(P.cart).length) { made = P }
@@ -491,7 +513,7 @@ f.addEventListener('submit', async e => {
     else {
       const set = await stages(w => { if (me === run) tag(w) }, askPicture(o.place, o.look, P.cart, o.size)); if (me !== run) return; await perform(set); made = P; drawn = { set, cart: P.cart, place: o.place, size: o.size, marks: markKey() }; view1(drawn); markers.forEach(f => f());
     }
-  } catch (err) { if (me !== run) return; made = P; tag('Your space today'); $('#msg').textContent = sorry(err) + ' Your price is below.' }
+  } catch (err) { if (me !== run) return; made = P; tag(sorry(err)); retry(ph, err, () => f.requestSubmit()); $('#msg').textContent = sorry(err) + ' Your price is below.' }
   finally { $('#wait').hidden = true; $('#show').disabled = false }
   if (made && me === run) { fresh(); last = price().key }
 });
@@ -550,7 +572,7 @@ $('#tplace').onclick = e => { const v = e.target.dataset.v; if (v && v !== told(
 async function tryDesign(b, say) {
   const cart = tryCart(), key = JSON.stringify(cart) + markKey(), was = b.textContent; say.textContent = ''; let d = photo && shown === key ? drawn2 : null;
   if (!d) {
-    b.disabled = true; b.textContent = 'Drawing it up'; say.textContent = 'This takes about a minute.';
+    b.disabled = true; b.textContent = 'Drawing it up'; say.textContent = 'This takes about a minute.'; const end = waiting(say, 'picture', true);
     try {
       if (photo) { await $('#tryshow').onclick({ currentTarget: $('#tryshow') }); d = shown === key ? drawn2 : null }
       else {
@@ -559,24 +581,24 @@ async function tryDesign(b, say) {
         d = { set, cart, place: 'out', size: 90, sample: true };
       }
     } catch { d = null }
-    b.disabled = false; b.textContent = was; say.textContent = d ? '' : 'The drawing would not export just now. Please try again.';
+    end(); b.disabled = false; b.textContent = was; say.textContent = d ? '' : 'The drawing would not export just now. Please try again.';
   }
   return d;
 }
 $('#tryx').onclick = async e => { const b = e.currentTarget, d = await tryDesign(b, b.nextElementSibling); if (d) await sendDrawing(b, d) };
 $('#tryshow').onclick = async e => {
   if (!told()) { $('#tmsg').textContent = ASK; return }
-  const me = ++turn, cart = tryCart(), key = JSON.stringify(cart) + markKey(), b = e.currentTarget; b.disabled = true; $('#tmsg').textContent = $('#tsorry').textContent = ''; $('#twait').hidden = false; $('#tpb').hidden = true; view2(null);
+  const me = ++turn, cart = tryCart(), key = JSON.stringify(cart) + markKey(), b = e.currentTarget; b.disabled = true; $('#tmsg').textContent = $('#tsorry').textContent = ''; $('#twait').dataset.k = 'picture'; $('#twait').hidden = false; $('#tpb').hidden = true; view2(null);
   try {
     const set = await stages(w => { if (me === turn) $('#ttag').textContent = w }, askPicture(place(), read().look, cart, SIZES[size.value])); if (me !== turn) return; $('#twait').hidden = true; shown = key; drawn2 = { set, cart, place: place(), size: SIZES[size.value], marks: markKey() };
     space2 ||= window.Space3D && Space3D($('#cv2'), still); if (!space2) $('#tph').src = set.after.toDataURL('image/jpeg', .9);
     else { $('#cv2').hidden = false; $('#tph').hidden = true; markers.forEach(f => f()); space2.set(set); turnTo($('#tbef'), false); await space2.play(); if (me !== turn) return; $('#tpb').hidden = false }
     view2(drawn2); $('#ttag').textContent = space2 ? 'Drag to look around' : 'Your space, pictured';
-  } catch (err) { if (me !== turn) return; $('#tsorry').textContent = sorry(err); $('#ttag').textContent = shown ? 'Drag to look around' : 'Your space today'; $('#tpb').hidden = !shown || !space2 }
+  } catch (err) { if (me !== turn) return; $('#tsorry').textContent = sorry(err); $('#ttag').textContent = shown ? 'Drag to look around' : sorry(err); if (!shown) retry($('#bx'), err, () => $('#tryshow').click()); $('#tpb').hidden = !shown || !space2 }
   finally { b.disabled = false; if (me === turn) { $('#twait').hidden = true; tryIt() } }
 };
 $('#tbef').onclick = e => { const v = !e.target.dataset.was; turnTo(e.target, v); space2.before(v); $('#ttag').textContent = v ? 'Before' : 'After' };
-$('#tddl').onclick = e => sendDrawing(e.currentTarget, drawn2, onTag($('#ttag')));
+$('#tddl').onclick = e => sendDrawing(e.currentTarget, drawn2, onTag($('#ttag')), $('#bx'));
 $('#tdl').onclick = e => savePicture(e.currentTarget, ...shownNow(drawn2, $('#tbef')));
 $('#tagain').onclick = () => { turnTo($('#tbef'), false); view2(drawn2); space2.set(drawn2.set); space2.play() };
 $('#cv2').addEventListener('keydown', e => { if (e.key === 'ArrowLeft') space2.look(-.12); if (e.key === 'ArrowRight') space2.look(.12) });

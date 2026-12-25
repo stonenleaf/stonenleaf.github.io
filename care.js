@@ -38,13 +38,13 @@ cbox.addEventListener('change', async e => {
 cbox.addEventListener('click', e => { const i = e.target.dataset.i; if (i === undefined) return; care.photos.splice(i, 1); care.changed = true; if (!care.photos.length) csay.textContent = ''; careShow() });
 // all the photos are read together, so nothing in two of them is counted twice
 $('#cread').onclick = async e => {
-  const b = e.currentTarget, n = care.photos.length; b.disabled = true; csay.textContent = `Reading ${n > 1 ? `your ${n} photos together` : 'your photo'}`; cbox.classList.add('busy');
+  const b = e.currentTarget, n = care.photos.length; b.disabled = true; csay.textContent = `Reading ${n > 1 ? `your ${n} photos together` : 'your photo'}`; cbox.classList.add('busy'); const end = waiting(csay, 'care', true);
   try {
-    const r = await fetch(PICTURE_SERVICE + '/care', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ visitor: visitor(), photos: care.photos }) }), d = await r.json(); if (!r.ok) throw Error(d.message || '');
+    const d = await service('care', { photos: care.photos });
     care.size = cl(Math.round(d.garden_square_metres / 10) * 10, 10, 500); for (const k in COUNT) care[k] = Math.min(COUNT[k][3], d[COUNT[k][1]]); care.things = Object.keys(HAVE).filter(k => d.things.includes(HAVE[k][1])); care.plants = d.plants; care.read = n; care.changed = false; csize.value = care.size;
     csay.textContent = 'This is our best reading of your photos. Change anything, and tick what they do not show.';
   } catch (err) { csay.textContent = err instanceof TypeError || !err.message ? 'We could not read the photos just now. You can still tell us what is there.' : err.message }
-  finally { b.disabled = false; cbox.classList.remove('busy'); careShow() }
+  finally { end(); b.disabled = false; cbox.classList.remove('busy'); careShow() }
 };
 slid = slider(csize, () => { care.size = +csize.value; careShow() });
 $('#chave').onchange = e => { care.things = [...document.querySelectorAll('[name=have]:checked')].map(b => b.value); careShow() };

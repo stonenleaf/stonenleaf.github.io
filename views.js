@@ -27,7 +27,7 @@ const HOURS = ['dawn', 'morning', 'midday', 'dusk', 'night'], YEARS = [['year1',
 function later(d, scene) {
   const s = d.set; if (scene === 'night' && s.night) return Promise.resolve({ after: s.night }); if (!s.full) return Promise.reject(Error('')); s.jobs ||= {};
   return s.jobs[scene] ||= (async () => {
-    const r = await fetch(PICTURE_SERVICE + '/again', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ visitor: visitor(), photo: s.full, scene, items: d.cart, place: d.place }) }), a = await r.json(); if (!r.ok) throw Error(a.message || '');
+    const a = await service('again', { photo: s.full, scene, items: d.cart, place: d.place });
     const [p, z] = await Promise.all([pic(a.picture), pic(a.depth)]), w = s.after.width, h = s.after.height; return { full: a.picture, after: flat(p, w, h), depth: flat(z, s.depth.width, s.depth.height) };
   })().catch(e => { delete s.jobs[scene]; throw e });
 }
@@ -43,7 +43,7 @@ function viewer({ bar, get, space, wait, tag, bef, img }) {
   const reset = d => { bar.hidden = !d; if (!d) return; d.now = { full: d.set.full, after: d.set.after, name: 'picture' }; mark('morning'); bar.children[1].hidden = d.place === 'in' || !d.set.full; say.textContent = d.set.full ? 'Dusk to dawn takes about a minute and counts as one of your 15 pictures a month.' + (d.place === 'in' ? '' : ' So does each year ahead.') : '' };
   bar.onclick = async e => {
     const v = e.target.dataset.v, d = get(); if (!v || !d || busy) return; busy = true; all.forEach(b => b.disabled = true); const told = say.textContent, old = d.now, ready = v === 'morning' || v === 'midday' || d.set.night || d.set.jobs?.[v.startsWith('year') ? v : 'night'];
-    if (!ready) { wait.hidden = false; tag(v.startsWith('year') ? 'Letting it grow' : 'Waiting for the evening'); say.textContent = 'This takes about a minute.' }
+    if (!ready) { wait.dataset.k = 'again'; wait.hidden = false; tag(v.startsWith('year') ? 'Letting it grow' : 'Waiting for the evening'); say.textContent = 'This takes about a minute.' }
     try {
       const n = await viewOf(d, v); if (get() !== d) return; const s = d.set; d.now = { ...n, name: v }; mark(v); turnTo(bef, false);
       if (space()) { space().show({ after: old.after, evening: n.after, depth: n.depth || s.depth, before: s.before, beforeDepth: s.beforeDepth }) } else img.src = n.after.toDataURL('image/jpeg', .9);
@@ -62,7 +62,7 @@ function openSend(name, href, get) {
   const [x, all, each] = sendBox.querySelectorAll('button'), a = sendBox.querySelector('a'), say = all.nextElementSibling; a.href = href; x.onclick = () => sendBox.close(); let d = null;
   const step = async (b, act) => { all.disabled = each.disabled = true; try { d ||= await get(b, say); if (d) await act() } finally { all.disabled = each.disabled = false } };
   all.onclick = () => step(all, async () => { if (await sendDrawing(all, d)) { all.classList.remove('dark'); a.classList.add('dark') } });
-  each.onclick = () => step(each, async () => { say.textContent = 'Preparing your pictures.'; for (const [k, p] of [['before', { after: d.set.before }], ...await hoursFor(d)]) { save(await blobOf(p.full || p.after), `stonenleaf-${k.toLowerCase().replaceAll(' ', '-')}.jpg`); await new Promise(r => setTimeout(r, 700)) } say.textContent = SAVED });
+  each.onclick = () => step(each, async () => { say.textContent = 'Preparing your pictures.'; const end = waiting(say, d.set.full && !d.set.jobs?.night ? 'again' : 'file', true); for (const [k, p] of [['before', { after: d.set.before }], ...await hoursFor(d)]) { save(await blobOf(p.full || p.after), `stonenleaf-${k.toLowerCase().replaceAll(' ', '-')}.jpg`); await new Promise(r => setTimeout(r, 700)) } end(); say.textContent = SAVED });
   sendBox.showModal(); document.body.style.overflow = 'hidden';
 }
 // every picture of a design: the five hours if the night can be made, and the years already looked at
@@ -84,5 +84,8 @@ view1 = viewer({ bar: $('#vw1'), get: () => drawn, space: () => space, wait: $('
 view2 = viewer({ bar: $('#vw2'), get: () => drawn2, space: () => space2, wait: $('#twait'), tag: t => $('#ttag').textContent = t, bef: $('#tbef'), img: $('#tph') });
 
 /* ---------- the menu on small screens ---------- */
-const menu = $('#menu'); $('#mn').onclick = () => { menu.showModal(); document.body.style.overflow = 'hidden' };
+const menu = $('#menu'); $('#mn').onclick = () => {
+  // the section that fills most of the screen's middle lights up; a section without its own entry counts to its neighbour
+  const now = [...document.querySelectorAll('main>section')].filter(s => s.getBoundingClientRect().top <= innerHeight * .4).pop(), id = { day: 'gardens', how: 'services' }[now?.id || now?.classList[0]] || now?.id;
+  menu.querySelectorAll('nav a').forEach(a => a.hash === '#' + id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); menu.showModal(); document.body.style.overflow = 'hidden' };
 menu.addEventListener('close', () => document.body.style.overflow = ''); menu.addEventListener('click', e => { if (e.target.closest('a,.x')) menu.close() });
