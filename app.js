@@ -116,17 +116,20 @@ const PIECES = [['p-house', .6475, 0], ['p-palmR', .6, .16], ['p-palmL', .665, .
   const mk = c => { const i = new Image; i.src = `img/${n}.webp`; i.alt = ''; i.className = c; i.style.transformOrigin = `50% ${y * 100}%`; i.style.clipPath = `inset(0 0 ${(1 - y) * 100}% 0)`; sheet.append(i); return i };
   return { sd: mk('sd'), pc: mk('pc'), d };
 });
-let cutA = .35, cutB = .655, seeP = 0, pull = null;
+let cutA, cutB, seeP = 0, pull = null;
+// drawing, 3D and garden start as equal thirds of what the screen shows of the picture
+const thirds = () => { const w = sheet.offsetWidth, l = -sheet.offsetLeft, v = area.clientWidth; cutA = (l + v * .34) / w; cutB = (l + v * .66) / w };
+thirds();
 let wide = innerWidth / innerHeight > 1;
 const soft = (dir, at) => `linear-gradient(to right,${dir ? '#0000' : '#000'} ${(at - .055) * 100}%,${dir ? '#000' : '#0000'} ${(at + .055) * 100}%)`;
 const mask = (el, m) => { el.style.webkitMaskImage = m; el.style.maskImage = m };
 function scene(p) {
   if (still) p = 1; seeP = p;
   const draw = sm(0, .15, p), rise = cl((p - .17) / .24), up = sm(.44, .6, p), full = sm(.62, .74, p), split = sm(.8, .92, p), tilt = 1 - up;
-  sheet.style.transform = `translateY(${-6 * tilt}%) rotateX(${56 * tilt}deg) rotateZ(${-13 * tilt}deg) scale(${1 + (wide ? .22 : -.14) * tilt})`;
+  sheet.style.transform = `translate(${(wide ? 0 : 7) * tilt}%,${(wide ? 19 : 11) * tilt}%) rotateX(${56 * tilt}deg) rotateZ(${-13 * tilt}deg) scale3d(${Array(3).fill(1 - (wide ? .38 : .5) * tilt)})`;
   PIECES.forEach(({ sd, pc, d }) => {
     const r = sm(d, d + .5, rise), live = up < 1 ? 1 : 0;
-    pc.style.opacity = live * cl(r * 6); pc.style.transform = `rotateX(${-66 * r * tilt}deg)`;
+    pc.style.opacity = live * cl(r * 6); pc.style.transform = `translateZ(${sheet.offsetWidth * .014 * r * tilt}px) rotateX(${-66 * r * tilt}deg)`;
     sd.style.opacity = live * .17 * r * tilt; sd.style.transform = `skewX(${-38 * r}deg) scaleY(${.62})`;
   });
   $('#tm').style.opacity = sm(.54, .6, p);
@@ -500,7 +503,7 @@ async function sendDrawing(b, d, say = b.nextElementSibling, host) {
   const was = b.textContent, kind = d.set.full && !d.set.jobs?.night ? 'again' : 'file', end = host ? waiting(host, kind) : waiting(say, kind, true); b.disabled = true; b.textContent = 'Drawing it up'; if (d.set.full && !d.set.jobs?.night) say.textContent = 'We add your pictures from dawn to night. About a minute.';
   try {
     const views = await hoursFor(d);
-    if (!window.exportDrawing) await new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js?v=30'; s.onload = y; s.onerror = n; document.head.append(s) });
+    if (!window.exportDrawing) await new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js?v=31'; s.onload = y; s.onerror = n; document.head.append(s) });
     const Q = quote(d.cart), file = await exportDrawing({ set: d.set, views: views.map(([t, p]) => [t, p.after]), title: d.place === 'in' ? 'Room layout' : 'Garden layout', facts: `${d.sample ? 'Sample garden' : 'From the visitor’s photo'}, about ${d.size} m². ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`, lines: [...grouped(Q, l => [[nameOf(l), l.id === 'setup' || !N[l.id][1] ? '' : amount(l.id, l.q), aed(l.sum)]], t => [[t]], (h, l) => [...h, ...l]).flat(), [`VAT, ${PRICES.vat}%`, '', aed(Q.vat)]], total: aed(Q.total),
       data: { format: 'stonenleaf-design-1', made: new Date().toISOString(), place: d.place === 'in' ? 'indoors' : 'outdoors', square_metres: d.size, currency: 'AED', items: Q.lines.map(l => ({ id: l.id, name: nameOf(l), group: KINDS[kindOf(l.id)], quantity: l.q, unit: N[l.id]?.[1] || 'job', price: l.unit, sum: l.sum })), net: Q.net, vat: Q.vat, total: Q.total, keep_clear: JSON.parse(d.marks || '[]'), layout: d.set.plan || null } });
     const f = new File([file], 'stonenleaf-drawing.pdf', { type: 'application/pdf' });
@@ -710,7 +713,7 @@ if (!still && matchMedia('(pointer:fine)').matches) {
 }
 top_.addEventListener('focusin', () => { away = false; top_.classList.remove('off') });
 let tick = 0; addEventListener('scroll', () => { if (!tick) { tick = 1; requestAnimationFrame(() => { tick = 0; frame() }) } }, { passive: true });
-addEventListener('resize', () => { wide = innerWidth / innerHeight > 1; fitWord(); frame() }); document.fonts?.ready.then(fitWord);
+addEventListener('resize', () => { wide = innerWidth / innerHeight > 1; if (!area.dataset.used) { thirds(); scene(seeP) } fitWord(); frame() }); document.fonts?.ready.then(fitWord);
 setDay(0); stone(0); scene(0); frame();
 finder($('#qt'), () => [$('#items')], 'li', '.g');
 

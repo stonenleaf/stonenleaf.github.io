@@ -13,7 +13,7 @@ h1,h2,h3,dt{font-weight:800;letter-spacing:-.045em;line-height:.96;text-wrap:bal
 .top{position:fixed;inset:0 0 auto;z-index:20;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:14px var(--pad);color:#fff;font-size:15px;font-weight:600;transition:color .5s,transform .6s var(--ease),background .4s}
 .top nav{display:flex;gap:26px;grid-column:2;grid-row:1}.top a{text-decoration:none;padding:10px 0}.top .r{justify-self:end}
 .top .logo{position:relative;width:clamp(100px,8.4vw,126px);padding:0;grid-column:1;grid-row:1;justify-self:start}.logo img{width:100%;transition:opacity .4s}.logo img+img{position:absolute;inset:0;opacity:0}
-.top.d{color:var(--ink)}.top.d .logo img{opacity:0}.top.d .logo img+img{opacity:1}.top.bg{-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}.top .w{color:#fff}.top.d .logo.w img{opacity:1}.top.d .logo.w img+img{opacity:0}.top.off{transform:translateY(-110%)}
+.top.d{color:var(--ink)}.top.d .logo img{opacity:0}.top.d .logo img+img{opacity:1}.top.bg{-webkit-backdrop-filter:blur(1.5px);backdrop-filter:blur(1.5px)}.top .w{color:#fff}.top.d .logo.w img{opacity:1}.top.d .logo.w img+img{opacity:0}.top.off{transform:translateY(-110%)}
 .top .r{grid-column:3;grid-row:1}@media(max-width:1000px){.top nav{visibility:hidden;width:0;height:0;overflow:hidden}}
 /* opening */
 .hero{height:100svh;min-height:540px;position:relative;overflow:hidden;background:#8c8f9b;color:#fff}
@@ -181,7 +181,7 @@ legend,.fl label{font-weight:600;font-size:17px;letter-spacing:-.01em}.fl{align-
 .rt{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;color:var(--ink);padding:14px 30px;min-height:50px;font-weight:700;box-shadow:0 2px 20px #0004}
 @media(prefers-reduced-motion:reduce){.pg u::after{animation:run 2.4s linear infinite!important}}
 .rt{white-space:nowrap}
-#menu nav{position:relative;padding-bottom:96px}#menu a{position:relative}#menu a[aria-current]{color:#5fdc84}#menu a[aria-current]::before{content:"";position:absolute;left:-12px;top:22%;bottom:18%;width:3px;border-radius:2px;background:currentColor}#menu nav p{position:absolute;left:var(--pad);bottom:calc(28px + env(safe-area-inset-bottom));margin:0;font-size:14px;opacity:.75}
+#menu nav{position:relative;padding-bottom:96px}#menu a{position:relative}#menu a[aria-current]{color:#9d9d9d}#menu nav p{position:absolute;left:var(--pad);bottom:calc(28px + env(safe-area-inset-bottom));margin:0;font-size:14px;opacity:.75}
 @media(max-height:560px){.po{display:block;font-size:18px}.po b{font:inherit;letter-spacing:0;margin:0;padding:0}.po span{padding:0;margin:0!important}}
 /* the three bars turn into the cross in the same place; the emblem stands over the menu entries */
 #menu .x{top:14px;right:calc(var(--pad) - 13px);padding:0}#menu .x svg{width:48px;height:48px;margin:0;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round}#menu .x path{transform-origin:22px 22px;vector-effect:non-scaling-stroke;transform:rotate(45deg) scaleX(1.26);animation:x1 .4s var(--ease)}#menu .x path:nth-child(2){opacity:0;transform:none;animation-name:x2}#menu .x path:nth-child(3){transform:rotate(-45deg) scaleX(1.26);animation-name:x3}
@@ -232,3 +232,11 @@ legend,.fl label{font-weight:600;font-size:17px;letter-spacing:-.01em}.fl{align-
 @media(min-width:900px){.area::after,.area.ready::after{background:radial-gradient(ellipse 60vw 100% at 14% 40%,#fafaf8d1 30%,#fafaf88a 60%,#fafaf800),linear-gradient(#fafaf899,#fafaf800);-webkit-mask:linear-gradient(#000 58%,#0000);mask:linear-gradient(#000 58%,#0000)}}
 /* desktop: the opening runs a little past the screen, and the button keeps clear space below it */
 @media(min-width:900px) and (pointer:fine){.hero{height:110svh}.hb{bottom:calc(10svh + clamp(52px,8svh,96px))}.hero h1{top:clamp(76px,11svh,120px);font-size:min(17vw,34svh,max(118px,44svh - 128px))}.po{--s:min(12.4svh,118px)}}
+/* "See it before we build it" looks at the garden: the lawn, the path and the planting fill the frame, the house stands behind; the panels are clearer glass */
+.pin{--pw:max(100vw,100lvh/.8);--dr:0;--cx:.66}.sheet{margin-left:calc(var(--pw)*var(--cx)*-1)}
+@media(min-width:900px),(min-aspect-ratio:4/5){.pin{--pw:max(100vw,100svh/.95);--dr:.01;--cx:.5}}
+.band{background:#f7f8f44d;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.area::after,.area.ready::after{background:linear-gradient(#fafaf873 30%,#fafaf840 65%,#fafaf800)}
+@media(min-width:900px){.area::after,.area.ready::after{background:radial-gradient(ellipse 60vw 100% at 14% 40%,#fafaf88f 30%,#fafaf859 60%,#fafaf800),linear-gradient(#fafaf859,#fafaf800)}}
+.bi button{opacity:.95}.see h2{text-shadow:0 0 22px #fafaf8d9,0 0 6px #fafaf873}
+.area{perspective:calc(var(--pw)*2.44)}
