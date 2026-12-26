@@ -241,7 +241,7 @@ legend,.fl label{font-weight:600;font-size:17px;letter-spacing:-.01em}.fl{align-
 .bi button{opacity:.95}.see h2{text-shadow:0 0 22px #fafaf8d9,0 0 6px #fafaf873}
 .area{perspective:calc(var(--pw)*2.44)}
 /* what every care plan covers, one row each, under the photos */
-.inc{margin-top:clamp(28px,4vh,44px)}.inc h3{font-weight:600;font-size:17px;letter-spacing:-.01em;margin-bottom:12px}.inc dl{display:block}.inc dl div{border:0;border-top:1px solid #0503;padding:12px 0 14px}.inc dt{border:0;padding:0;font-weight:700;font-size:17px;letter-spacing:-.01em;line-height:1.35}.inc dd{margin:2px 0 0;font-size:16px;line-height:1.4}
+div.inc{margin-top:clamp(28px,4vh,44px)}div.inc h3{font-weight:600;font-size:17px;letter-spacing:-.01em;margin-bottom:12px}div.inc dl{display:block}div.inc dl div{border:0;border-top:1px solid #0503;padding:12px 0 14px}div.inc dt{border:0;padding:0;font-weight:700;font-size:17px;letter-spacing:-.01em;line-height:1.35}div.inc dd{margin:2px 0 0;font-size:16px;line-height:1.4}
 @media(max-height:820px){#care .pcol{position:static}}
 /* iPhone and iPad (see ios.js): a section longer than the screen also stops at its end */
 .ios.free{scroll-snap-type:none}.ios main>section{position:relative}.ios .end{overflow:clip}.stop{position:absolute;left:0;bottom:0;width:100%;height:1px;pointer-events:none;scroll-snap-align:end;scroll-snap-stop:always}.stop[hidden]{display:none}
@@ -251,4 +251,4 @@ legend,.fl label{font-weight:600;font-size:17px;letter-spacing:-.01em}.fl{align-
 .cut img{width:calc(100% - 2px)}.cut::after{content:"";position:absolute;top:0;bottom:0;right:0;width:2px;background:#fff}
 @media(min-width:900px),(min-aspect-ratio:4/5){.sheet img{object-position:50% 100%}}
 /* every choice box is the same size, chosen, free or greyed out */
-.adds .chips:not(.duo) label>span,#chave label>span{min-height:92px}
+.adds .chips:not(.duo) label>span,#chave label>span{min-height:108px}
