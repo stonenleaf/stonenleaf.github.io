@@ -535,7 +535,7 @@ async function sendDrawing(b, d, say = b.nextElementSibling, host) {
   const was = b.textContent, kind = d.set.full && !d.set.jobs?.night ? 'again' : 'file', end = host ? waiting(host, kind) : waiting(say, kind, true); b.disabled = true; b.textContent = 'Drawing it up'; if (d.set.full && !d.set.jobs?.night) say.textContent = 'We add your pictures from dawn to night. About a minute.';
   try {
     const views = await hoursFor(d);
-    if (!window.exportDrawing) await new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js?v=39'; s.onload = y; s.onerror = n; document.head.append(s) });
+    if (!window.exportDrawing) await new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js?v=40'; s.onload = y; s.onerror = n; document.head.append(s) });
     const Q = quote(d.cart), file = await exportDrawing({ set: d.set, views: views.map(([t, p]) => [t, p.after]), title: d.place === 'in' ? 'Room layout' : 'Garden layout', facts: `${d.sample ? 'Sample garden' : 'From the visitor’s photo'}, about ${d.size} m². ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`, lines: [...grouped(Q, l => [[nameOf(l), l.id === 'setup' || !N[l.id][1] ? '' : amount(l.id, l.q), aed(l.sum)]], t => [[t]], (h, l) => [...h, ...l]).flat(), [`VAT, ${PRICES.vat}%`, '', aed(Q.vat)]], total: aed(Q.total),
       data: { format: 'stonenleaf-design-1', made: new Date().toISOString(), place: d.place === 'in' ? 'indoors' : 'outdoors', square_metres: d.size, currency: 'AED', items: Q.lines.map(l => ({ id: l.id, name: nameOf(l), group: KINDS[kindOf(l.id)], quantity: l.q, unit: N[l.id]?.[1] || 'job', price: l.unit, sum: l.sum })), net: Q.net, vat: Q.vat, total: Q.total, keep_clear: JSON.parse(d.marks || '[]'), layout: d.set.plan || null } });
     const f = new File([file], 'stonenleaf-drawing.pdf', { type: 'application/pdf' });
@@ -717,11 +717,14 @@ if (!still && matchMedia('(pointer:fine)').matches) {
   const room = () => document.documentElement.scrollHeight - innerHeight, jump = y => scrollTo({ top: y, behavior: 'instant' });
   const stops = () => { const all = []; for (const s of secs) { const a = Math.round(s.getBoundingClientRect().top + scrollY), b = a + s.offsetHeight - innerHeight; all.push([Math.min(a, room()), Math.min(b - a < innerHeight * (s === secs[0] ? .12 : .06) ? a : b, room())]) } return all };
   const travel = to => { const from = scrollY, t0 = performance.now(), long = cl(420 + Math.abs(to - from) * .45, 480, 900), id = moving = t0 || 1; const step = now => { if (moving !== id) return; const t = cl((now - t0) / long); jump(from + (to - from) * (1 - (1 - t) ** 3)); if (t < 1) requestAnimationFrame(step); else { moving = 0; aim = to } }; requestAnimationFrame(step) };
+  // Where a picture stands beside a long list, the wheel over the picture's side goes straight to the end or the start of the list; over the list it scrolls as usual.
+  const SIDES = [['#yours', '.pcol'], ['#try', '.st'], ['#care', '.pcol']].map(([s, p]) => [$(s), $(`${s} ${p}`)]);
+  const beside = e => { const [s, pic] = SIDES.find(q => q[0].contains(e.target)) || [], r = pic?.getBoundingClientRect(); return r && r.width && r.width < innerWidth * .65 && e.clientX <= r.right ? s : null };
   // where a move of dy leads: null while there is more of this section to read, or the place to stop
-  const next = dy => {
+  const next = (dy, past) => {
     const all = stops(), y = scrollY, from = performance.now() - last < 200 ? aim : y;
-    if (dy > 0) { const i = all.findLastIndex(q => q[0] <= y + 2); if (i < 0) return null; const [, end] = all[i]; if (end - y > 2) return from + dy < end ? null : end; const n = all.find(q => q[0] > y + 2); return n ? n[0] : null }
-    const i = all.findLastIndex(q => q[0] <= y + 2); if (i < 0) return null; const [top] = all[i]; if (y - top > 2) return from + dy > top ? null : top; const p = all.slice(0, i).findLast(q => q[1] < y - 2); return p ? p[1] : null;
+    if (dy > 0) { const i = all.findLastIndex(q => q[0] <= y + 2); if (i < 0) return null; const [, end] = all[i]; if (end - y > 2) return from + dy < end && past !== secs[i] ? null : end; const n = all.find(q => q[0] > y + 2); return n ? n[0] : null }
+    const i = all.findLastIndex(q => q[0] <= y + 2); if (i < 0) return null; const [top] = all[i]; if (y - top > 2) return from + dy > top && past !== secs[i] ? null : top; const p = all.slice(0, i).findLast(q => q[1] < y - 2); return p ? p[1] : null;
   };
   // a list or a window that can still scroll by itself keeps the wheel
   const own = (e, dy) => { for (let n = e.target; n && n !== document.body && n.nodeType === 1; n = n.parentElement) { if (n.tagName === 'DIALOG') return true; if (n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY) && (dy > 0 ? n.scrollTop + n.clientHeight < n.scrollHeight - 1 : n.scrollTop > 0)) return true } return false };
@@ -732,7 +735,7 @@ if (!still && matchMedia('(pointer:fine)').matches) {
     if (own(e, dy)) return;
     // what is left of the last push of a trackpad does not carry on into the next section
     if (now - landed < 260 && gap < 120 && !more) { e.preventDefault(); landed = now; return }
-    const to = next(dy); if (to === null) { aim = (now - last < 200 ? aim : scrollY) + dy; last = now; push = 0; return }
+    const to = next(dy, beside(e)); if (to === null) { aim = (now - last < 200 ? aim : scrollY) + dy; last = now; push = 0; return }
     e.preventDefault(); push = gap > 300 || Math.sign(push) !== Math.sign(dy) ? dy : push + dy; if (Math.abs(push) < 24) return; push = 0; go(to);
   }, { passive: false });
   let landed = 0; const go = to => { travel(to); const wait = () => moving ? requestAnimationFrame(wait) : landed = performance.now(); requestAnimationFrame(wait) };
