@@ -101,7 +101,7 @@ form[data-place=in] .out,form[data-place=out] .in{display:none}.vh{position:abso
 
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}#cv[hidden],.pb[hidden]{display:none}#cv:active{cursor:grabbing}.pb{position:absolute;left:12px;right:12px;top:12px;display:flex;gap:6px}.pb button{background:#fff;color:var(--ink);padding:10px 16px;min-height:44px;font-weight:700}.pb [aria-pressed=true]{background:var(--ink);color:#fff}.pb button:last-child{margin-left:auto}[hidden]{display:none!important}
 .ln{display:grid;grid-template-columns:1fr auto;gap:2px 14px;border-top:1px solid;border-color:color-mix(in srgb,currentColor 30%,transparent);padding:10px 0;font-variant-numeric:tabular-nums}.ln small{grid-column:1;font-size:14.5px;opacity:.8}.ln b{grid-row:1;grid-column:2}.ln.T{font-size:22px;font-weight:800;border-width:2px;border-color:currentColor}
-.no{font-size:15.5px;margin-top:12px}details{margin-bottom:20px}summary{cursor:pointer;font-weight:700;padding:10px 0}
+p.no{font-size:15.5px;margin-top:12px}details{margin-bottom:20px}summary{cursor:pointer;font-weight:700;padding:10px 0}
 .tot,.g em,.q{font-variant-numeric:tabular-nums}
 .in .on.n{transform:none}
 
@@ -250,3 +250,5 @@ legend,.fl label{font-weight:600;font-size:17px;letter-spacing:-.01em}.fl{align-
 .cut{position:absolute;inset:0 -2px 0 0;overflow:hidden;will-change:transform}.sheet picture{position:absolute;inset:0;will-change:transform}.sheet img{width:100%;height:100%;object-fit:cover;pointer-events:none}
 .cut img{width:calc(100% - 2px)}.cut::after{content:"";position:absolute;top:0;bottom:0;right:0;width:2px;background:#fff}
 @media(min-width:900px),(min-aspect-ratio:4/5){.sheet img{object-position:50% 100%}}
+/* every choice box is the same size, chosen, free or greyed out */
+.adds .chips:not(.duo) label>span,#chave label>span{min-height:92px}
