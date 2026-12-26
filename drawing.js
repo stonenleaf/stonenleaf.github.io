@@ -25,7 +25,7 @@ window.exportDrawing = async ({ set, views = [], title, facts, lines, total, dat
   lines.forEach((l, i) => { const px = M + Math.floor(i / per) * (cw + 90), py = 300 + (i % per) * step, size = Math.min(27, step * .56); if (l.length === 1) { y.say(l[0], px, py, size * 1.02, 800, GREEN); return } y.fillStyle = '#0002'; y.fillRect(px, py + step * .32, cw, 1.5); y.say(l[0], px, py, size, 600); y.say(l[1], px + cw * .8, py, size, 400, GREY, 'right'); y.say(l[2], px + cw, py, size, 600, INK, 'right') });
   const ty = 300 + per * step + 40; const tx = rows === 2 ? M + cw + 90 : M; y.say('Approximate total, with VAT', tx, ty, 34, 800); y.say(total, tx + cw, ty, 34, 800, INK, 'right');
   const nx = rows === 2 ? M : M + cw + 90, nw = W - M - nx; let ny = rows === 2 ? ty + 70 : 300;
-  if (set.notes?.length) { if (rows === 1) { y.say('How it is arranged', nx, ny, 32, 800); ny += 56 } for (const n of set.notes) if (ny < H - 170) ny = y.wrap(n, nx, ny, rows === 2 ? 20 : 25, nw, GREY) + 14 }
+  const notes = (set.notes || []).map(n => n.replace(/\s+([.,;:])/g, '$1').replace(/([.!?]\s+|^\s*)([a-z])/g, (_, a, b) => a + b.toUpperCase())); if (notes.length) { y.say('How it is arranged', nx, ny, rows === 1 ? 32 : 26, 800); ny += rows === 1 ? 56 : 40; for (const n of notes) if (ny < H - 170) ny = y.wrap(n, nx, ny, rows === 2 ? 20 : 25, nw, GREY) + 14 }
   return new Blob([pdf(pages, data)], { type: 'application/pdf' });
 
   // the space from above in metres, y down: ground, walls, everything in its place with a number, and the main sizes
@@ -98,7 +98,9 @@ window.exportDrawing = async ({ set, views = [], title, facts, lines, total, dat
     const dots = things.flatMap((t, i) => layer(t) > 1 && t.kind !== 'tree' ? t.spots.map(s => [X(s[0]), Y(s[1]), t.id]) : []);
     const tag = (no, px, py, own, small) => { let q = [px, py]; if (small || !free(...q, own)) for (let i = 0, ok = false; i < 160 && !ok; i++) { const r = 30 + (i / 16 | 0) * 14, e = [px + Math.cos(i * .3927 + .2) * r, py + Math.sin(i * .3927 + .2) * r]; if (free(...e, own)) { q = e; ok = true } } tags.push([...q, px, py, no]) };
     p.things.forEach((t, i) => {
-      if (t.spots.length) {
+      // the same pieces carry the number here and on the picture
+      if (t.marks?.length) t.marks.forEach(m => tag(i + 1, X(m[0]), Y(m[1]), t.id, t.spots.length && ((t.kind === 'light' || p.inside) && Math.min(...t.spots.map(s => Math.min(s[2], s[3]))) * k < 50 || t.kind === 'light')));
+      else if (t.spots.length) {
         const groups = []; t.spots.forEach(s => { const g = groups.find(g => g.some(o => Math.hypot(o[0] - s[0], o[1] - s[1]) < 1.7)); g ? g.push(s) : groups.push([s]) });
         groups.sort((a, b) => b.length - a.length).slice(0, t.kind === 'light' && t.id !== 'light-wall' ? 2 : 3).forEach(g => { const cx = g.reduce((v, s) => v + s[0], 0) / g.length, cy = g.reduce((v, s) => v + s[1], 0) / g.length, m = g.reduce((a, b) => Math.hypot(b[0] - cx, b[1] - cy) < Math.hypot(a[0] - cx, a[1] - cy) ? b : a); let px = X(m[0]), py = Y(m[1]); if (isRug(t.id) || t.kind === 'gazebo or pergola') { const c = Math.cos(m[4] * Math.PI / 180), s = Math.sin(m[4] * Math.PI / 180), u = -m[2] / 2 + .25, v = m[3] / 2 - .25; px = X(m[0] + u * c - v * s); py = Y(m[1] + u * s + v * c) } tag(i + 1, px, py, t.id, (t.kind === 'light' || p.inside) && Math.min(m[2], m[3]) * k < 50 || t.kind === 'light') });
       } else p.ground.filter(g => g.id === t.id).map(g => [g, area(g.corners)]).sort((a, b) => b[1] - a[1]).slice(0, 3).forEach(([g, s], j) => { if (j && s < 1) return; const m = calm(g); if (m) tag(i + 1, X(m[0]), Y(m[1]), t.id) });
@@ -135,9 +137,9 @@ window.exportDrawing = async ({ set, views = [], title, facts, lines, total, dat
     const bw = 1480, bh = H - 460, k = Math.min(bw / a.width, bh / a.height), w = a.width * k, h = a.height * k, ox = M + (bw - w) / 2, oy = 280, put = []; x.drawImage(a, ox, oy, w, h);
     // the spaces the visitor marked to keep free
     (clear || []).forEach(c => { x.beginPath(); c.forEach(([u, v], i) => i ? x.lineTo(ox + u * w, oy + v * h) : x.moveTo(ox + u * w, oy + v * h)); x.closePath(); x.fillStyle = '#c7422b30'; x.fill(); x.setLineDash([12, 8]); x.lineWidth = 3; x.strokeStyle = '#c7422b'; x.stroke(); x.setLineDash([]) });
-    p.things.forEach((t, i) => { const px = ox + t.pin[0] * w, py = oy + t.pin[1] * h; let q = [px, py]; for (let j = 0; j < 160 && (put.some(o => Math.hypot(o[0] - q[0], o[1] - q[1]) < 50) || q[0] < ox + 24 || q[0] > ox + w - 24 || q[1] < oy + 24 || q[1] > oy + h - 24); j++) { const r = 34 + (j / 16 | 0) * 14; q = [px + Math.cos(j * .3927) * r, py + Math.sin(j * .3927) * r] } put.push([...q, px, py]) });
-    put.forEach(([a, b, c, d]) => { if (Math.hypot(a - c, b - d) > 24) { for (const [s, l] of [['#fff', 5], [INK, 2]]) { x.strokeStyle = s; x.lineWidth = l; x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke() } x.fillStyle = INK; x.beginPath(); x.arc(c, d, 5, 0, 7); x.fill() } }); put.forEach(([a, b], i) => badge(x, i + 1, a, b, 21));
-    legend(x, p, 'The numbers are the same as on the plan. Each marks one of its kind.' + (more.length ? ` Also in your list, not seen in this picture: ${more.join(', ')}.` : '') + (clear?.length ? ' The red areas are kept free, as you marked them.' : ''));
+    p.things.forEach((t, i) => (t.marks?.length ? t.marks.map(m => m.slice(2)) : [t.pin]).forEach(pin => { const px = ox + pin[0] * w, py = oy + pin[1] * h; let q = [px, py]; for (let j = 0; j < 160 && (put.some(o => Math.hypot(o[0] - q[0], o[1] - q[1]) < 50) || q[0] < ox + 24 || q[0] > ox + w - 24 || q[1] < oy + 24 || q[1] > oy + h - 24); j++) { const r = 34 + (j / 16 | 0) * 14; q = [px + Math.cos(j * .3927) * r, py + Math.sin(j * .3927) * r] } put.push([...q, px, py, i + 1]) }));
+    put.forEach(([a, b, c, d]) => { if (Math.hypot(a - c, b - d) > 24) { for (const [s, l] of [['#fff', 5], [INK, 2]]) { x.strokeStyle = s; x.lineWidth = l; x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke() } x.fillStyle = INK; x.beginPath(); x.arc(c, d, 5, 0, 7); x.fill() } }); put.forEach(([a, b, , , no]) => badge(x, no, a, b, 21));
+    legend(x, p, 'The numbers are the same as on the plan. A number marks the same piece on both pages.' + (more.length ? ` Also in your list, not marked on this picture: ${more.join(', ')}.` : '') + (clear?.length ? ' The red areas are kept free, as you marked them.' : ''));
   }
   // a pencil drawing of the finished picture
   function pencil(src) {
