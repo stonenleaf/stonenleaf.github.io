@@ -111,45 +111,36 @@ dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close() });
 
 /* ---------- see it before we build it ---------- */
 const see = $('.see'), sheet = $('#sheet'), area = $('#area'), bandCols = [...$('.bi').children];
-// name, line on the paper where the piece is hinged (share of the 3:4 picture), when it rises
-const PIECES = [['p-house', .6475, 0], ['p-palmR', .6, .16], ['p-palmL', .665, .28], ['p-plantR', .7, .4], ['p-plantL', .7, .5]].map(([n, y, d]) => {
-  const mk = c => { const i = new Image; i.src = `img/${n}.webp`; i.alt = ''; i.className = c; i.style.transformOrigin = `50% ${y * 100}%`; i.style.clipPath = `inset(0 0 ${(1 - y) * 100}% 0)`; sheet.append(i); return i };
-  return { sd: mk('sd'), pc: mk('pc'), d };
-});
-let cutA, cutB, seeP = 0, pull = null;
-// drawing, 3D and garden start as equal thirds of what the screen shows of the picture
-const thirds = () => { const w = sheet.offsetWidth, l = -sheet.offsetLeft, v = area.clientWidth; cutA = (l + v * .34) / w; cutB = (l + v * .66) / w };
-thirds();
-let wide = innerWidth / innerHeight > 1;
-const soft = (dir, at) => `linear-gradient(to right,${dir ? '#0000' : '#000'} ${(at - .055) * 100}%,${dir ? '#000' : '#0000'} ${(at + .055) * 100}%)`;
-const mask = (el, m) => { el.style.webkitMaskImage = m; el.style.maskImage = m };
-function scene(p) {
-  if (still) p = 1; seeP = p;
-  const draw = sm(0, .15, p), rise = cl((p - .17) / .24), up = sm(.44, .6, p), full = sm(.62, .74, p), split = sm(.8, .92, p), tilt = 1 - up;
-  sheet.style.transform = `translate(${(wide ? 0 : 7) * tilt}%,${(wide ? 19 : 11) * tilt}%) rotateX(${56 * tilt}deg) rotateZ(${-13 * tilt}deg) scale3d(${Array(3).fill(1 - (wide ? .38 : .5) * tilt)})`;
-  PIECES.forEach(({ sd, pc, d }) => {
-    const r = sm(d, d + .5, rise), live = up < 1 ? 1 : 0;
-    pc.style.opacity = live * cl(r * 6); pc.style.transform = `translateZ(${sheet.offsetWidth * .014 * r * tilt}px) rotateX(${-66 * r * tilt}deg)`;
-    sd.style.opacity = live * .17 * r * tilt; sd.style.transform = `skewX(${-38 * r}deg) scaleY(${.62})`;
-  });
-  $('#tm').style.opacity = sm(.54, .6, p);
-  const a = p < .5 ? -.1 + 1.25 * draw : -.1 + (cutA + .1) * split, b = 1.1 - 1.2 * full + (cutB + .1) * split;
-  $('#td').style.opacity = p < .5 ? 1 - .45 * sm(.2, .4, p) : p < .62 ? .55 * (1 - sm(.5, .58, p)) : 1;
-  mask($('#td'), p >= .5 && p < .62 ? 'none' : soft(0, a)); mask($('#tg'), soft(1, b));
-  const k = p < .19 ? 0 : p < .62 ? 1 : 2; bandCols.forEach((c, i) => c.classList.toggle('on', p > .8 || i === k));
-  const ready = p > .93; area.classList.toggle('ready', ready); $('#hint').classList.toggle('on', ready && !area.dataset.used);
+// Three pictures of the same view lie on top of each other: garden, 3D, drawing. The upper two are cut at a moving edge,
+// a share of the width. Only positions change, so the phone's graphics chip does all the work.
+const cuts = [$('#ca'), $('#cb')], GO = 'cubic-bezier(.65,0,.2,1)', THIRDS = [.34, .66], shift = v => [`translateX(${(v - 1) * 100}%)`, `translateX(${(1 - v) * 100}%)`];
+let edges = [1, 1], runs = [], showing = 0, seen = false, pull = null;
+const place3 = () => cuts.forEach((c, i) => { const [box, pic] = shift(edges[i]); c.style.transform = box; c.firstElementChild.style.transform = pic });
+const lights = k => bandCols.forEach((c, i) => c.classList.toggle('on', k === 3 || i === k));
+const ready3 = on => { area.classList.toggle('ready', on); $('#hint').classList.toggle('on', on && !area.dataset.used) };
+// moves both edges and says whether it got there
+async function sweep(to, ms, me) {
+  // a move that is still going on hands over where it is
+  if (runs.length) { edges = cuts.map(c => 1 + new DOMMatrix(getComputedStyle(c).transform).m41 / c.offsetWidth); runs.forEach(r => r.cancel()); runs = [] }
+  const from = edges; edges = to; place3(); if (still || !ms) return true;
+  const mine = runs = cuts.flatMap((c, i) => { const a = shift(from[i]), b = shift(to[i]); return [c, c.firstElementChild].map((e, n) => e.animate({ transform: [a[n], b[n]] }, { duration: ms, easing: GO })) });
+  try { await Promise.all(mine.map(r => r.finished)) } catch { return false }
+  if (runs === mine) runs = []; return me === showing;
 }
+const STEPS = [[1, 1], [0, 1], [0, 0]], rest3 = ms => new Promise(r => setTimeout(r, ms));
 // it plays once by itself when it comes into view; Drawing, 3D and Garden can then be chosen
-let showing = 0, seen = false;
-const travel = (to, ms, me) => new Promise(done => { if (still) { scene(1); return done(true) } const from = seeP, t0 = performance.now(), run = now => { if (me !== showing) return done(false); const t = cl((now - t0) / ms); scene(from + (to - from) * (t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2)); t < 1 ? requestAnimationFrame(run) : done(true) }; requestAnimationFrame(run) });
-async function showIt() { const me = ++showing; for (const [to, ms, rest] of [[.17, 1900, 350], [.6, 3800, 600], [.77, 1900, 1100], [1, 1700, 0]]) { if (!await travel(to, ms, me)) return; await new Promise(r => setTimeout(r, rest)); if (me !== showing) return } }
-bandCols.forEach((c, i) => c.onclick = () => { seen = true; travel([.17, .61, .77][i], 700 + 2600 * Math.abs([.17, .61, .77][i] - seeP), ++showing) });
-function pullTo(x) {
-  const r = sheet.getBoundingClientRect(), v = cl((x - r.left) / r.width, .02, .98); area.dataset.used = 1;
-  if (pull === 'a') { cutA = v; cutB = Math.max(cutB, v + .04) } else { cutB = v; cutA = Math.min(cutA, v - .04) } scene(seeP);
+async function showIt() {
+  const me = ++showing; if (still) { await sweep(THIRDS, 0, me); lights(3); return ready3(true) }
+  await Promise.race([Promise.allSettled([...sheet.querySelectorAll('img')].map(i => i.decode())), rest3(4000)]); await rest3(900);
+  for (const k of [1, 2]) { if (me !== showing) return; lights(k); if (!await sweep(STEPS[k], 1700, me)) return; await rest3(1000) }
+  if (me !== showing) return; lights(3); if (await sweep(THIRDS, 1400, me)) ready3(true);
 }
-area.addEventListener('pointerdown', e => { if (seeP < .93) return; const r = sheet.getBoundingClientRect(), v = (e.clientX - r.left) / r.width; pull = Math.abs(v - cutA) < Math.abs(v - cutB) ? 'a' : 'b' });
-addEventListener('pointermove', e => { if (pull) pullTo(e.clientX) });
+bandCols.forEach((c, i) => c.onclick = () => { seen = true; const me = ++showing; ready3(false); lights(i); sweep(STEPS[i], 1100, me) });
+area.addEventListener('pointerdown', e => { if (!area.classList.contains('ready')) return; const v = e.clientX / area.clientWidth; pull = Math.abs(v - edges[0]) < Math.abs(v - edges[1]) ? 0 : 1 });
+addEventListener('pointermove', e => {
+  if (pull === null) return; const v = cl(e.clientX / area.clientWidth, .02, .98); if (!area.dataset.used) { area.dataset.used = 1; ready3(true) }
+  edges = pull ? [Math.min(edges[0], v - .04), v] : [v, Math.max(edges[1], v + .04)]; place3();
+});
 ['pointerup', 'pointercancel'].forEach(n => addEventListener(n, () => pull = null));
 
 /* ---------- picture your space ---------- */
@@ -503,7 +494,7 @@ async function sendDrawing(b, d, say = b.nextElementSibling, host) {
   const was = b.textContent, kind = d.set.full && !d.set.jobs?.night ? 'again' : 'file', end = host ? waiting(host, kind) : waiting(say, kind, true); b.disabled = true; b.textContent = 'Drawing it up'; if (d.set.full && !d.set.jobs?.night) say.textContent = 'We add your pictures from dawn to night. About a minute.';
   try {
     const views = await hoursFor(d);
-    if (!window.exportDrawing) await new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js?v=35'; s.onload = y; s.onerror = n; document.head.append(s) });
+    if (!window.exportDrawing) await new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js?v=36'; s.onload = y; s.onerror = n; document.head.append(s) });
     const Q = quote(d.cart), file = await exportDrawing({ set: d.set, views: views.map(([t, p]) => [t, p.after]), title: d.place === 'in' ? 'Room layout' : 'Garden layout', facts: `${d.sample ? 'Sample garden' : 'From the visitor’s photo'}, about ${d.size} m². ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`, lines: [...grouped(Q, l => [[nameOf(l), l.id === 'setup' || !N[l.id][1] ? '' : amount(l.id, l.q), aed(l.sum)]], t => [[t]], (h, l) => [...h, ...l]).flat(), [`VAT, ${PRICES.vat}%`, '', aed(Q.vat)]], total: aed(Q.total),
       data: { format: 'stonenleaf-design-1', made: new Date().toISOString(), place: d.place === 'in' ? 'indoors' : 'outdoors', square_metres: d.size, currency: 'AED', items: Q.lines.map(l => ({ id: l.id, name: nameOf(l), group: KINDS[kindOf(l.id)], quantity: l.q, unit: N[l.id]?.[1] || 'job', price: l.unit, sum: l.sum })), net: Q.net, vat: Q.vat, total: Q.total, keep_clear: JSON.parse(d.marks || '[]'), layout: d.set.plan || null } });
     const f = new File([file], 'stonenleaf-drawing.pdf', { type: 'application/pdf' });
@@ -713,8 +704,8 @@ if (!still && matchMedia('(pointer:fine)').matches) {
 }
 top_.addEventListener('focusin', () => { away = false; top_.classList.remove('off') });
 let tick = 0; addEventListener('scroll', () => { if (!tick) { tick = 1; requestAnimationFrame(() => { tick = 0; frame() }) } }, { passive: true });
-addEventListener('resize', () => { wide = innerWidth / innerHeight > 1; if (!area.dataset.used) { thirds(); scene(seeP) } fitWord(); frame() }); document.fonts?.ready.then(fitWord);
-setDay(0); stone(0); scene(0); frame();
+addEventListener('resize', () => { fitWord(); frame() }); document.fonts?.ready.then(fitWord);
+setDay(0); stone(0); place3(); lights(0); frame();
 finder($('#qt'), () => [$('#items')], 'li', '.g');
 
 /* ---------- entrances ---------- */
