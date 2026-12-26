@@ -149,7 +149,7 @@ addEventListener('pointermove', e => {
 const store = { get() { try { return JSON.parse(localStorage.snl || '{}') } catch { return {} } }, set(o) { try { localStorage.snl = JSON.stringify({ ...store.get(), ...o }) } catch { } } };
 /* ---------- waiting ---------- */
 // how many seconds each thing takes. It learns from this visitor's own waits.
-const TOOK = { read: 8, picture: 42, again: 32, care: 14, file: 5, ...store.get().took };
+const TOOK = { read: 8, picture: 42, again: 32, care: 14, file: 5, plan: 45, ...store.get().took };
 async function service(path, body) {
   const stop = new AbortController, t = setTimeout(() => stop.abort(), 200000), from = Date.now();
   try {
@@ -501,7 +501,7 @@ const drawnBefore = new Map;
 function askPicture(place, look, cart, size, from = photo) { const start = place === 'in' ? '' : begun() || 'keep', items = art(cart), keep = from === photo ? marks : [], k = [place, start, look, JSON.stringify(items), from.length, from.slice(-60), JSON.stringify(keep)].join(); if (!drawnBefore.has(k)) { const job = newPicture(place, look, items, size, from, keep, start); drawnBefore.set(k, job); job.catch(() => drawnBefore.delete(k)) } return drawnBefore.get(k) }
 async function newPicture(place, look, items, size, photo, marks, start) {
   const mine = photo, d = await service('picture', { photo, place, look, items, size, marks, start, ...(photo === window.photo_ && lensOf ? { lens: lensOf } : {}) }); const [a, z, b, y] = await Promise.all([d.picture, d.depth, mine, d.beforeDepth].map(pic)), W = 1024, H = Math.round(W * a.height / a.width), h = Math.round(600 * H / W);
-  return { full: d.picture, after: flat(a, W, H), before: flat(b, W, H), depth: flat(z, 600, h), beforeDepth: flat(y, 600, h), plan: d.plan, less: d.less || [] };
+  return { full: d.picture, after: flat(a, W, H), before: flat(b, W, H), depth: flat(z, 600, h), beforeDepth: flat(y, 600, h), notes: d.notes || [], lens: photo === window.photo_ ? lensOf : 0, less: d.less || [] };
 }
 // What had to be smaller or stay out, because a door opens there or the visitor marked the space. The list and the price follow the picture.
 const lessOf = (cart, less) => { const c = { ...cart }; for (const { id, number } of less || []) if (c[id]) { if (number) c[id] = Math.min(c[id], number); else delete c[id] } return c };
@@ -530,16 +530,21 @@ const blobOf = async pic => typeof pic === 'string' ? (await fetch(pic)).blob() 
 async function savePicture(b, pic, name) { const was = b.textContent; b.disabled = true; try { save(await blobOf(pic), `stonenleaf-${name}.jpg`); b.textContent = 'Saved' } catch { b.textContent = 'Try again' } setTimeout(() => { b.textContent = was; b.disabled = false }, 2600) }
 // the picture as it is shown now: before, finished, or at the hour chosen
 const shownNow = (d, bef) => bef.dataset.was ? [d.set.before, 'before'] : [d.now?.full || d.now?.after || d.set.full || d.set.after, d.now?.name || 'picture'];
+// the plan from above, read from the finished picture when a drawing is saved, and kept with the design
+const planOf = d => {
+  if (!d.set.full || !PICTURE_SERVICE) return null; const items = art(d.cart), k = JSON.stringify(items), kept = d.set.plans ||= {};
+  return kept[k] ||= service('plan', { photo: d.set.full, place: d.place, items, size: d.size, ...(d.set.lens ? { lens: d.set.lens } : {}) }).then(r => r.plan).catch(() => null).then(p => { if (p) kept[k].ready = 1; else delete kept[k]; return p });
+};
 // the design as a file for the team
 async function sendDrawing(b, d, say = b.nextElementSibling, host) {
-  const was = b.textContent, kind = d.set.full && !d.set.jobs?.night ? 'again' : 'file', end = host ? waiting(host, kind) : waiting(say, kind, true); b.disabled = true; b.textContent = 'Drawing it up'; if (d.set.full && !d.set.jobs?.night) say.textContent = 'We add your pictures from dawn to night. About a minute.';
+  const was = b.textContent, job = planOf(d), kind = !d.set.full ? 'file' : d.set.plans?.[JSON.stringify(art(d.cart))]?.ready ? 'file' : 'plan', end = host ? waiting(host, kind) : waiting(say, kind, true); b.disabled = true; b.textContent = 'Drawing it up'; if (kind === 'plan') say.textContent = 'We draw your plan and add your pictures from dawn to night. About a minute.';
   try {
-    const views = await hoursFor(d);
-    if (!window.exportDrawing) await new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js?v=40'; s.onload = y; s.onerror = n; document.head.append(s) });
-    const Q = quote(d.cart), file = await exportDrawing({ set: d.set, views: views.map(([t, p]) => [t, p.after]), title: d.place === 'in' ? 'Room layout' : 'Garden layout', facts: `${d.sample ? 'Sample garden' : 'From the visitor’s photo'}, about ${d.size} m². ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`, lines: [...grouped(Q, l => [[nameOf(l), l.id === 'setup' || !N[l.id][1] ? '' : amount(l.id, l.q), aed(l.sum)]], t => [[t]], (h, l) => [...h, ...l]).flat(), [`VAT, ${PRICES.vat}%`, '', aed(Q.vat)]], total: aed(Q.total),
-      data: { format: 'stonenleaf-design-1', made: new Date().toISOString(), place: d.place === 'in' ? 'indoors' : 'outdoors', square_metres: d.size, currency: 'AED', items: Q.lines.map(l => ({ id: l.id, name: nameOf(l), group: KINDS[kindOf(l.id)], quantity: l.q, unit: N[l.id]?.[1] || 'job', price: l.unit, sum: l.sum })), net: Q.net, vat: Q.vat, total: Q.total, keep_clear: JSON.parse(d.marks || '[]'), layout: d.set.plan || null } });
+    const [plan, views] = await Promise.all([job, hoursFor(d)]);
+    if (!window.exportDrawing) await new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js?v=41'; s.onload = y; s.onerror = n; document.head.append(s) });
+    const Q = quote(d.cart), file = await exportDrawing({ set: { ...d.set, plan }, names: Object.fromEntries(Object.keys(d.cart).filter(i => N[i]).map(i => [i, nameOf({ id: i })])), views: views.map(([t, p]) => [t, p.after]), title: d.place === 'in' ? 'Room layout' : 'Garden layout', facts: `${d.sample ? 'Sample garden' : 'From the visitor’s photo'}, about ${d.size} m². ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`, lines: [...grouped(Q, l => [[nameOf(l), l.id === 'setup' || !N[l.id][1] ? '' : amount(l.id, l.q), aed(l.sum)]], t => [[t]], (h, l) => [...h, ...l]).flat(), [`VAT, ${PRICES.vat}%`, '', aed(Q.vat)]], total: aed(Q.total),
+      data: { format: 'stonenleaf-design-1', made: new Date().toISOString(), place: d.place === 'in' ? 'indoors' : 'outdoors', square_metres: d.size, currency: 'AED', items: Q.lines.map(l => ({ id: l.id, name: nameOf(l), group: KINDS[kindOf(l.id)], quantity: l.q, unit: N[l.id]?.[1] || 'job', price: l.unit, sum: l.sum })), net: Q.net, vat: Q.vat, total: Q.total, keep_clear: JSON.parse(d.marks || '[]'), layout: plan } });
     const f = new File([file], 'stonenleaf-drawing.pdf', { type: 'application/pdf' });
-    save(f, f.name); say.textContent = views.length > 2 ? SAVED : 'Saved in your downloads, without the evening pictures. They could not be made just now.'; return true;
+    save(f, f.name); const no = [d.set.full && !plan && 'the plan from above', views.length < 3 && 'the evening pictures'].filter(Boolean); say.textContent = no.length ? `Saved in your downloads, without ${no.join(' and ')}. Not possible just now, please save it again later.` : SAVED; return true;
   } catch { say.textContent = 'The drawing would not export just now. Please try again.' } finally { end(); b.disabled = false; b.textContent = was }
 }
 let drawn = null, drawn2 = null;
@@ -556,7 +561,7 @@ async function perform(set) {
 const turnTo = (b, was) => { b.dataset.was = was ? 1 : ''; b.textContent = was ? 'After' : 'Before' };
 $('#bef').onclick = e => { const v = !e.target.dataset.was; turnTo(e.target, v); space.before(v); tag(v ? 'Before' : 'After') };
 // the drawing sits beside the picture; its progress is told on the picture itself
-const onTag = t => ({ set textContent(v) { t.textContent = v || 'Drag to look around'; clearTimeout(t.back); if (v === SAVED || /not/.test(v)) t.back = setTimeout(() => { if (t.textContent === v) t.textContent = 'Drag to look around' }, 7000) } });
+const onTag = t => ({ set textContent(v) { t.textContent = v || 'Drag to look around'; clearTimeout(t.back); if (v === SAVED || /not/i.test(v)) t.back = setTimeout(() => { if (t.textContent === v) t.textContent = 'Drag to look around' }, 7000) } });
 $('#ddl').onclick = e => sendDrawing(e.currentTarget, drawn, onTag($('#phn')), ph);
 $('#dl').onclick = e => savePicture(e.currentTarget, ...shownNow(drawn, $('#bef')));
 $('#again').onclick = () => { turnTo($('#bef'), false); view1(drawn); space.set(drawn.set); space.play() };
