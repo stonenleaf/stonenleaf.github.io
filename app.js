@@ -1,5 +1,7 @@
 // Address of the picture service. It holds no keys and takes requests only from this page.
 const PICTURE_SERVICE = 'https://picture-r35hryj45a-el.a.run.app';
+// placing things by hand waits until lawns and paving also land exactly where they are put
+const PLACE_IT = false;
 const PHONE = '971504623427';
 
 const $ = s => document.querySelector(s), cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -149,7 +151,7 @@ addEventListener('pointermove', e => {
 const store = { get() { try { return JSON.parse(localStorage.snl || '{}') } catch { return {} } }, set(o) { try { localStorage.snl = JSON.stringify({ ...store.get(), ...o }) } catch { } } };
 /* ---------- waiting ---------- */
 // how many seconds each thing takes. It learns from this visitor's own waits.
-const TOOK = { read: 8, picture: 42, again: 32, care: 14, file: 5, plan: 45, ...store.get().took };
+const TOOK = { read: 8, picture: 42, again: 32, care: 14, file: 5, plan: 110, ...store.get().took };
 async function service(path, body) {
   const stop = new AbortController, t = setTimeout(() => stop.abort(), 200000), from = Date.now();
   try {
@@ -500,10 +502,10 @@ function price() {
 // The visitor's own photo goes to the picture service and comes back finished, with depth for the 3D view.
 // A design already drawn comes back at once and does not use up another picture.
 const drawnBefore = new Map;
-function askPicture(place, look, cart, size, from = photo) { const start = place === 'in' ? '' : begun() || 'keep', items = art(cart), keep = from === photo ? marks : [], k = [place, start, look, JSON.stringify(items), from.length, from.slice(-60), JSON.stringify(keep)].join(); if (!drawnBefore.has(k)) { const job = newPicture(place, look, items, size, from, keep, start); drawnBefore.set(k, job); job.catch(() => drawnBefore.delete(k)) } return drawnBefore.get(k) }
-async function newPicture(place, look, items, size, photo, marks, start) {
-  const mine = photo, d = await service('picture', { photo, place, look, items, size, marks, start, ...(photo === window.photo_ && lensOf ? { lens: lensOf } : {}) }); const [a, z, b, y] = await Promise.all([d.picture, d.depth, mine, d.beforeDepth].map(pic)), W = 1024, H = Math.round(W * a.height / a.width), h = Math.round(600 * H / W);
-  return { full: d.picture, after: flat(a, W, H), before: flat(b, W, H), depth: flat(z, 600, h), beforeDepth: flat(y, 600, h), notes: d.notes || [], lens: photo === window.photo_ ? lensOf : 0, less: d.less || [] };
+function askPicture(place, look, cart, size, from = photo, put = null) { const start = place === 'in' ? '' : begun() || 'keep', items = art(cart), keep = from === photo ? marks : [], k = [place, start, look, JSON.stringify(items), from.length, from.slice(-60), JSON.stringify(keep), put ? JSON.stringify(put.list) : ''].join(); if (!drawnBefore.has(k)) { const job = newPicture(place, look, items, size, from, keep, start, put); drawnBefore.set(k, job); job.catch(() => drawnBefore.delete(k)) } return drawnBefore.get(k) }
+async function newPicture(place, look, items, size, photo, marks, start, put) {
+  const mine = photo, d = await service('picture', { photo, place, look, items, size, marks, start, ...(put ? { put } : {}), ...(photo === window.photo_ && lensOf ? { lens: lensOf } : {}) }); const [a, z, b, y] = await Promise.all([d.picture, d.depth, mine, d.beforeDepth].map(pic)), W = 1024, H = Math.round(W * a.height / a.width), h = Math.round(600 * H / W);
+  return { full: d.picture, after: flat(a, W, H), before: flat(b, W, H), depth: flat(z, 600, h), beforeDepth: flat(y, 600, h), notes: d.notes || [], lens: photo === window.photo_ ? lensOf : 0, less: d.less || [], ...(put ? { cam: put.cam.found, put: put.list, beside: d.beside, lost: d.lost || [], measured: d.put } : {}) };
 }
 // What had to be smaller or stay out, because a door opens there or the visitor marked the space. The list and the price follow the picture.
 const lessOf = (cart, less) => { const c = { ...cart }; for (const { id, number } of less || []) if (c[id]) { if (number) c[id] = Math.min(c[id], number); else delete c[id] } return c };
@@ -530,23 +532,30 @@ const SAVED = 'Saved. You will find it in your downloads.';
 function save(file, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000) }
 const blobOf = async pic => typeof pic === 'string' ? (await fetch(pic)).blob() : new Promise(r => pic.toBlob(r, 'image/jpeg', .94));
 async function savePicture(b, pic, name) { const was = b.textContent; b.disabled = true; try { save(await blobOf(pic), `stonenleaf-${name}.jpg`); b.textContent = 'Saved' } catch { b.textContent = 'Try again' } setTimeout(() => { b.textContent = was; b.disabled = false }, 2600) }
+// a pencil drawing of a picture, for the drawing and for placing things by hand
+function pencil(src) {
+  const w = src.width, h = src.height, c = document.createElement('canvas'), b = document.createElement('canvas'); c.width = w; c.height = h; b.width = Math.ceil(w / 9); b.height = Math.ceil(h / 9);
+  const x = c.getContext('2d', { willReadFrequently: true }); b.getContext('2d').drawImage(src, 0, 0, b.width, b.height); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, w, h); const soft = x.getImageData(0, 0, w, h).data; x.drawImage(src, 0, 0, w, h);
+  const im = x.getImageData(0, 0, w, h), q = im.data, g = (a, i) => a[i] * .3 + a[i + 1] * .59 + a[i + 2] * .11;
+  for (let i = 0; i < q.length; i += 4) { const v = g(q, i), s = g(soft, i), e = Math.min(1, (v + 6) / (s + 6)), o = 255 * Math.pow(e, 2.6) * (.74 + .26 * Math.min(1, s / 150)); q[i] = q[i + 1] = q[i + 2] = o } x.putImageData(im, 0, 0); return c;
+}
 // the picture as it is shown now: before, finished, or at the hour chosen
 const shownNow = (d, bef) => bef.dataset.was ? [d.set.before, 'before'] : [d.now?.full || d.now?.after || d.set.full || d.set.after, d.now?.name || 'picture'];
 // the plan from above, read from the finished picture when a drawing is saved, and kept with the design
 const planOf = d => {
   if (!d.set.full || !PICTURE_SERVICE) return null; const items = art(d.cart), k = JSON.stringify(items), kept = d.set.plans ||= {};
-  return kept[k] ||= service('plan', { photo: d.set.full, place: d.place, items, size: d.size, ...(d.set.lens ? { lens: d.set.lens } : {}) }).then(r => r.plan).catch(() => null).then(p => { if (p) kept[k].ready = 1; else delete kept[k]; return p });
+  return kept[k] ||= service('plan', { photo: d.set.full, place: d.place, items, size: d.size, ...(d.set.lens ? { lens: d.set.lens } : {}), ...(d.set.cam ? { cam: d.set.cam } : {}) }).then(r => r.plan).catch(() => null).then(p => { if (p) kept[k].ready = 1; else delete kept[k]; return p });
 };
 // the design as a file for the team
 async function sendDrawing(b, d, say = b.nextElementSibling, host) {
-  const was = b.textContent, job = planOf(d), kind = !d.set.full ? 'file' : d.set.plans?.[JSON.stringify(art(d.cart))]?.ready ? 'file' : 'plan', end = host ? waiting(host, kind) : waiting(say, kind, true); b.disabled = true; b.textContent = 'Drawing it up'; if (kind === 'plan') say.textContent = 'We draw your plan and add your pictures from dawn to night. About a minute and a half.';
+  const was = b.textContent, job = planOf(d), kind = !d.set.full ? 'file' : d.set.plans?.[JSON.stringify(art(d.cart))]?.ready ? 'file' : 'plan', end = host ? waiting(host, kind) : waiting(say, kind, true); b.disabled = true; b.textContent = 'Drawing it up'; if (kind === 'plan') say.textContent = 'We draw your plan and add your pictures from dawn to night. ' + (d.place === 'in' ? 'About a minute.' : 'About two minutes.');
   try {
     const [plan, views] = await Promise.all([job, hoursFor(d)]);
-    if (!window.exportDrawing) await new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js?v=46'; s.onload = y; s.onerror = n; document.head.append(s) });
-    const Q = quote(d.cart), file = await exportDrawing({ set: { ...d.set, plan, start: d.start }, names: Object.fromEntries(Object.keys(d.cart).filter(i => N[i]).map(i => [i, AREAS.includes(i) && N[i][2] || nameOf({ id: i })])), views: views.map(([t, p]) => [t, p.after]), title: d.place === 'in' ? 'Room layout' : 'Garden layout', facts: `${d.sample ? 'Sample garden' : 'From the visitor’s photo'}, about ${d.size} m². ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`, lines: [...grouped(Q, l => [[nameOf(l), l.id === 'setup' || !N[l.id][1] ? '' : amount(l.id, l.q), aed(l.sum)]], t => [[t]], (h, l) => [...h, ...l]).flat(), [`VAT, ${PRICES.vat}%`, '', aed(Q.vat)]], total: aed(Q.total),
-      data: { format: 'stonenleaf-design-1', made: new Date().toISOString(), place: d.place === 'in' ? 'indoors' : 'outdoors', square_metres: d.size, currency: 'AED', items: Q.lines.map(l => ({ id: l.id, name: nameOf(l), group: KINDS[kindOf(l.id)], quantity: l.q, unit: N[l.id]?.[1] || 'job', price: l.unit, sum: l.sum })), net: Q.net, vat: Q.vat, total: Q.total, keep_clear: JSON.parse(d.marks || '[]'), layout: plan } });
+    if (!window.exportDrawing) await new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js?v=47'; s.onload = y; s.onerror = n; document.head.append(s) });
+    const Q = quote(d.cart), file = await exportDrawing({ set: { ...d.set, plan, start: d.start }, names: Object.fromEntries(Object.keys(d.cart).filter(i => N[i]).map(i => [i, AREAS.includes(i) && N[i][2] || nameOf({ id: i })])), views: views.map(([t, p]) => [t, p.after]), title: d.place === 'in' ? 'Room layout' : 'Garden layout', facts: `${d.sample ? 'Sample garden' : 'From the visitor’s photo'}, about ${d.size} m²${d.set.put ? ', arranged by the visitor' : ''}. ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`, lines: [...grouped(Q, l => [[nameOf(l), l.id === 'setup' || !N[l.id][1] ? '' : amount(l.id, l.q), aed(l.sum)]], t => [[t]], (h, l) => [...h, ...l]).flat(), [`VAT, ${PRICES.vat}%`, '', aed(Q.vat)]], total: aed(Q.total),
+      data: { format: 'stonenleaf-design-1', made: new Date().toISOString(), place: d.place === 'in' ? 'indoors' : 'outdoors', square_metres: d.size, currency: 'AED', items: Q.lines.map(l => ({ id: l.id, name: nameOf(l), group: KINDS[kindOf(l.id)], quantity: l.q, unit: N[l.id]?.[1] || 'job', price: l.unit, sum: l.sum })), net: Q.net, vat: Q.vat, total: Q.total, keep_clear: JSON.parse(d.marks || '[]'), ...(d.set.put ? { arranged: d.set.put } : {}), layout: plan } });
     const f = new File([file], 'stonenleaf-drawing.pdf', { type: 'application/pdf' });
-    save(f, f.name); const no = [d.set.full && !plan && 'the plan from above', views.length < 3 && 'the evening pictures'].filter(Boolean); say.textContent = no.length ? `Saved in your downloads, without ${no.join(' and ')}. Not possible just now, please save it again later.` : SAVED; return true;
+    d.file = f; save(f, f.name); const no = [d.set.full && !plan && 'the plan from above', views.length < 3 && 'the evening pictures'].filter(Boolean); say.textContent = no.length ? `Saved in your downloads, without ${no.join(' and ')}. Not possible just now, please save it again later.` : SAVED; return true;
   } catch { say.textContent = 'The drawing would not export just now. Please try again.' } finally { end(); b.disabled = false; b.textContent = was }
 }
 let drawn = null, drawn2 = null;
@@ -619,6 +628,18 @@ trying = () => {
   $('#tfl').textContent = photo ? 'Change my photo' : 'Use my photo'; $('#tsample').hidden = !photo; $('#start').hidden = inside();
   tryIt();
 };
+// where the visitor put things on the photo; kept until they start over or change the photo
+let put = null, placeJob = null; const putFor = cart => { if (!put || put.photo !== photo || put.at !== place() || !window.inStep) return null; const list = inStep(cart, put.list); return list.length ? { cam: put.cam, list } : null }, tryKey = cart => { const p = putFor(cart); return seenAs(cart, begun()) + markKey() + (p ? JSON.stringify(p.list) : '') };
+const part = (src, v) => new Promise((y, n) => { const s = document.createElement('script'); s.src = `${src}?v=${v}`; s.onload = y; s.onerror = n; document.head.append(s) });
+$('#tput').onclick = async e => {
+  if (!told()) { $('#tmsg').textContent = ASK; return } if (!inside() && !begun()) { $('#tmsg').textContent = NEED; $('#start').scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' }); return }
+  const b = e.currentTarget, me = photo, at = place(), was = b.textContent; b.disabled = true; $('#tsorry').textContent = ''; b.textContent = 'Turning your photo into a drawing'; const end = waiting(b.parentNode, 'read', true);
+  try {
+    if (placeJob?.photo !== me || placeJob.at !== at) { placeJob = { photo: me, at, job: service('place', { photo: me, place: at, ...(lensOf ? { lens: lensOf } : {}) }) }; const j = placeJob; j.job.catch(() => { if (placeJob === j) placeJob = null }) }
+    const [space, src] = await Promise.all([placeJob.job, pic(me), window.placer ? 0 : part('drag.js', 47)]); if (photo !== me || place() !== at) return;
+    const cart = tryCart(); placer($('#put'), { picture: src, space, cart, inside: at === 'in', put: putFor(cart)?.list || [], marks, name: id => AREAS.includes(id) && N[id][2] || N[id][0].split(',')[0], amount, placed: id => !POTS[id] && !OUT.has(id) && !/^(drip-fixed|delivery|setup)/.test(id), done: (list, go) => { put = list.length ? { photo: me, at, cam: { found: space.found, h: space.h }, list } : null; tryIt(); if (go) $('#tryshow').onclick({ currentTarget: $('#tryshow') }) } });
+  } catch (err) { $('#tsorry').textContent = sorry(err) } finally { end(); b.disabled = false; b.textContent = was; tryIt() }
+};
 function tryIt() {
   const cart = tryCart(), Q = quote(cart), n0 = inside();
   document.querySelectorAll('.g').forEach(el => {
@@ -631,7 +652,7 @@ function tryIt() {
   $('#tot').textContent = Q.total ? aed(Q.total) : long() ? 'Pick your plants' : 'Tap to add'; $('#lines').innerHTML = Q.total ? linesHTML(Q) : ''; $('.sum details').hidden = !Q.total;
   $('#totn').textContent = !Q.total ? 'Every piece shows its price. Change any number.' : n0 ? 'Approximate, with VAT, delivery and set-up. Each plant comes potted and placed. The price follows your numbers, not the picture.' : 'Approximate, with VAT, delivery and set-up. The price follows your numbers and the picture shows the feel. ' + (fresh_ ? 'Taking out the old garden, waste removal, levelling, and new soil and feed for the lawn and beds are included. Concrete slabs, pergolas, sheds, community permits and trees over 8 m are priced at the site visit. Raised' : from === 'fresh' ? 'Levelling, and new soil and feed for the lawn and beds, are included. Raised' : photo && from !== 'fresh' ? 'Removing what is there now, raised' : 'Raised') + ' walls and lawn sprinklers are not included.';
   $('#tryw').hidden = !Q.total; $('#tryw').href = wa(`Hello stonenleaf, I ${n0 ? 'chose plants for my room' : 'made a garden'} on your page${n0 || !from ? '' : { fresh: ', starting afresh', scrap: ', scrapping the old garden and starting again', keep: ', adding to what I already have' }[from]}.\n\n${linesText(Q)}${photo ? '\n\nI will attach my drawing and pictures here.' : ''}`);
-  const b = $('#tryshow'), key = seenAs(cart, begun()) + markKey(), any = Object.keys(art(cart)).length > 0; b.hidden = !photo || !PICTURE_SERVICE || !any || key === shown; b.textContent = shown ? 'Show me the new one' : 'Show it on my photo'; $('#tryx').hidden = !any || n0 && !photo || !!photo && !PICTURE_SERVICE;
+  const b = $('#tryshow'), key = tryKey(cart), any = Object.keys(art(cart)).length > 0; b.hidden = !photo || !PICTURE_SERVICE || !any || key === shown; b.textContent = shown ? 'Show me the new one' : 'Show it on my photo'; $('#tryx').hidden = !any || n0 && !photo || !!photo && !PICTURE_SERVICE; $('#tput').hidden = !PLACE_IT || !photo || !PICTURE_SERVICE || !any; $('#tput').textContent = putFor(cart) ? 'Move what I placed' : 'Place it myself';
 }
 $('#items').onclick = e => {
   const b = e.target.closest('button'); if (!b) return; const li = b.closest('li'), n = +b.closest('.g').dataset.n;
@@ -642,11 +663,11 @@ $('#start').onclick = e => { const v = e.target.closest('button')?.dataset.v; if
 $('#tplace').onclick = e => { const v = e.target.dataset.v; if (v && v !== told()) $(`[name=place][value=${v}]`).click() };
 // The drawing is always one tap away. If this list has no picture yet, that is made first.
 async function tryDesign(b, say) {
-  const cart = tryCart(), key = seenAs(cart, begun()) + markKey(), was = b.textContent; say.textContent = ''; let d = photo && shown === key ? Object.assign(drawn2, { cart }) : null;
+  const cart = tryCart(), key = tryKey(cart), was = b.textContent; say.textContent = ''; let d = photo && shown === key ? Object.assign(drawn2, { cart }) : null;
   if (!d) {
     b.disabled = true; b.textContent = 'Drawing it up'; say.textContent = 'This takes about a minute.'; const end = waiting(say, 'picture', true);
     try {
-      if (photo) { await $('#tryshow').onclick({ currentTarget: $('#tryshow') }); d = drawn2 && shown === seenAs(tryCart(), begun()) + markKey() ? drawn2 : null }
+      if (photo) { await $('#tryshow').onclick({ currentTarget: $('#tryshow') }); d = drawn2 && shown === tryKey(tryCart()) ? drawn2 : null }
       else {
         const now = have ? (await sampleSpace({ 'natural-lawn': 1, 'porcelain-paving': 1 })).after : flat(await img('before'), 1200, 1600); let set;
         try { if (!PICTURE_SERVICE) throw 0; set = await askPicture('out', 'Oasis', cart, 90, now.toDataURL('image/jpeg', .92)) } catch { set = await sampleSpace({ ...cart, ...(have ? { 'natural-lawn': 1, 'porcelain-paving': 1 } : {}) }) }
@@ -660,9 +681,9 @@ async function tryDesign(b, say) {
 $('#tryx').onclick = async e => { const b = e.currentTarget, d = await tryDesign(b, b.nextElementSibling); if (d) await sendDrawing(b, d) };
 $('#tryshow').onclick = async e => {
   if (!told()) { $('#tmsg').textContent = ASK; return } if (!inside() && !begun()) { $('#tmsg').textContent = NEED; $('#start').scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' }); return }
-  const me = ++turn, cart = tryCart(), key = seenAs(cart, begun()) + markKey(), b = e.currentTarget; b.disabled = true; $('#tmsg').textContent = $('#tsorry').textContent = ''; $('#twait').dataset.k = 'picture'; $('#twait').hidden = false; $('#tpb').hidden = true; view2(null);
+  const me = ++turn, cart = tryCart(), key = tryKey(cart), b = e.currentTarget; b.disabled = true; $('#tmsg').textContent = $('#tsorry').textContent = ''; $('#twait').dataset.k = 'picture'; $('#twait').hidden = false; $('#tpb').hidden = true; view2(null);
   try {
-    const set = await stages(w => { if (me === turn) $('#ttag').textContent = w }, askPicture(place(), read().look, cart, SIZES[size.value])); if (me !== turn) return; $('#twait').hidden = true; for (const { id, number } of set.less) if (amt[id]) amt[id] = number; const now = set.less.length ? tryCart() : cart; shown = seenAs(now, begun()) + markKey(); if (set.less.length) $('#tmsg').textContent = whyLess(set.less).join(' '); drawn2 = { set, cart: now, place: place(), size: SIZES[size.value], marks: markKey() };
+    const set = await stages(w => { if (me === turn) $('#ttag').textContent = w }, askPicture(place(), read().look, cart, SIZES[size.value], photo, putFor(cart))); if (me !== turn) return; $('#twait').hidden = true; for (const { id, number } of set.less) if (amt[id]) amt[id] = number; const now = set.less.length ? tryCart() : cart; shown = tryKey(now); if (set.less.length) $('#tmsg').textContent = whyLess(set.less).join(' '); const called = i => (AREAS.includes(i) && N[i][2] || N[i][0].split(',')[0]).toLowerCase(), off = [set.lost?.length && `Not found in the picture: ${set.lost.map(([i, n]) => (amt[i] > 1 && !AREAS.includes(i) && n < amt[i] ? `${n} of ${amt[i]} ` : '') + called(i)).join(', ')}. Still in your list and price, and in its place at the site visit.`, set.beside?.length && `Not quite where you put it: ${[...new Set(set.beside)].map(called).join(', ')}. We set it out exactly at the site visit.`].filter(Boolean); if (off.length) $('#tmsg').textContent = off.join(' '); drawn2 = { set, cart: now, place: place(), size: SIZES[size.value], marks: markKey() };
     space2 ||= window.Space3D && Space3D($('#cv2'), still); if (!space2) $('#tph').src = set.after.toDataURL('image/jpeg', .9);
     else { $('#cv2').hidden = false; $('#tph').hidden = true; markers.forEach(f => f()); space2.set(set); turnTo($('#tbef'), false); await space2.play(); if (me !== turn) return; $('#tpb').hidden = false }
     view2(drawn2); $('#ttag').textContent = space2 ? 'Drag to look around' : 'Your space, pictured';

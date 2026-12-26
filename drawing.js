@@ -141,13 +141,6 @@ window.exportDrawing = async ({ set, views = [], title, facts, lines, total, dat
     put.forEach(([a, b, c, d]) => { if (Math.hypot(a - c, b - d) > 24) { for (const [s, l] of [['#fff', 5], [INK, 2]]) { x.strokeStyle = s; x.lineWidth = l; x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke() } x.fillStyle = INK; x.beginPath(); x.arc(c, d, 5, 0, 7); x.fill() } }); put.forEach(([a, b, , , no]) => badge(x, no, a, b, 21));
     legend(x, p, 'The numbers are the same as on the plan. A number marks the same piece on both pages.' + (more.length ? ` Also in your list, not marked on this picture: ${more.join(', ')}.` : '') + (clear?.length ? ' The red areas are kept free, as you marked them.' : ''));
   }
-  // a pencil drawing of the finished picture
-  function pencil(src) {
-    const w = src.width, h = src.height, c = document.createElement('canvas'), b = document.createElement('canvas'); c.width = w; c.height = h; b.width = Math.ceil(w / 9); b.height = Math.ceil(h / 9);
-    const x = c.getContext('2d', { willReadFrequently: true }); b.getContext('2d').drawImage(src, 0, 0, b.width, b.height); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, w, h); const soft = x.getImageData(0, 0, w, h).data; x.drawImage(src, 0, 0, w, h);
-    const im = x.getImageData(0, 0, w, h), q = im.data, g = (a, i) => a[i] * .3 + a[i + 1] * .59 + a[i + 2] * .11;
-    for (let i = 0; i < q.length; i += 4) { const v = g(q, i), s = g(soft, i), e = Math.min(1, (v + 6) / (s + 6)), o = 255 * Math.pow(e, 2.6) * (.74 + .26 * Math.min(1, s / 150)); q[i] = q[i + 1] = q[i + 2] = o } x.putImageData(im, 0, 0); return c;
-  }
   // the smallest PDF that holds one picture a page
   function pdf(list, data) {
     const parts = [], at = []; let n = 0; const enc = new TextEncoder, add = v => { const u = typeof v === 'string' ? enc.encode(v) : v; parts.push(u); n += u.length }, obj = (i, head, data) => { at[i] = n; add(`${i} 0 obj\n${head}`); if (data) { add('\nstream\n'); add(data); add('\nendstream') } add('\nendobj\n') };

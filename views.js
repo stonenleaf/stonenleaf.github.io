@@ -57,11 +57,23 @@ function viewer({ bar, get, space, wait, tag, bef, img }) {
 /* ---------- sending it: the drawing first, then WhatsApp ---------- */
 const sendBox = $('#send'), CROSS = '<button class="x" aria-label="Close"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m4 4 12 12M16 4 4 16"/></svg></button>';
 sendBox.addEventListener('close', () => document.body.style.overflow = ''); sendBox.addEventListener('click', e => { if (e.target === sendBox) sendBox.close() });
+const ATTACH = 'I will attach my drawing and pictures here.';
+// the drawing goes to our own store for 90 days and comes back as a link; '' when that is not possible
+async function keepDrawing(file) {
+  const stop = new AbortController, t = setTimeout(() => stop.abort(), 60000);
+  try { const r = await fetch(`${PICTURE_SERVICE}/keep?visitor=${visitor()}`, { method: 'POST', headers: { 'content-type': 'application/pdf' }, body: file, signal: stop.signal }); return r.ok && (await r.json()).link || '' } catch { return '' } finally { clearTimeout(t) }
+}
 function openSend(name, href, get) {
-  sendBox.innerHTML = `${CROSS}<div class="snd"><h2>${name}</h2><ol><li><h3>Save your drawing</h3><p>One file with your layout, your pictures from dawn to night and every price.</p><button type="button" class="btn dark wide">Download everything</button><p class="fine" role="status"></p><button type="button" class="mkb">Save each picture as well</button></li><li><h3>Send it to us</h3><p>WhatsApp opens with your message written. Tap the paper clip, choose Document and attach <b>stonenleaf-drawing</b>.</p><a class="btn wide" target="_blank" rel="noopener">Open WhatsApp</a></li></ol></div>`;
-  const [x, all, each] = sendBox.querySelectorAll('button'), a = sendBox.querySelector('a'), say = all.nextElementSibling; a.href = href; x.onclick = () => sendBox.close(); let d = null;
+  sendBox.innerHTML = `${CROSS}<div class="snd"><h2>${name}</h2><ol><li><h3>Get your drawing ready</h3><p>One file with your layout, your pictures from dawn to night and every price. You get a copy. We keep one for 90 days, so that our team can open it, and then it is deleted.</p><button type="button" class="btn dark wide">Prepare my drawing</button><p class="fine" role="status"></p><button type="button" class="mkb">Save each picture as well</button></li><li><h3>Send it to us</h3><p id="how"></p><a class="btn wide" target="_blank" rel="noopener">Open WhatsApp</a></li></ol></div>`;
+  const [x, all, each] = sendBox.querySelectorAll('button'), a = sendBox.querySelector('a'), say = all.nextElementSibling, how = sendBox.querySelector('#how'); x.onclick = () => sendBox.close(); let d = null;
+  // the message carries the link of the drawing; without one the visitor attaches the file
+  const ready = link => { a.href = link ? wa(decodeURIComponent(href.split('?text=')[1]).replace(ATTACH, '').trimEnd() + `\n\nMy drawing and pictures: ${link}`) : href; how.innerHTML = link === undefined ? 'Once your drawing is ready, its link goes into your message. You only press send.' : link ? 'Your message is written and the link to your drawing is in it. You only press send.' : 'WhatsApp opens with your message written. Tap the paper clip, choose Document and attach <b>stonenleaf-drawing</b>.' };
   const step = async (b, act) => { all.disabled = each.disabled = true; try { d ||= await get(b, say); if (d) await act() } finally { all.disabled = each.disabled = false } };
-  all.onclick = () => step(all, async () => { if (await sendDrawing(all, d)) { all.classList.remove('dark'); a.classList.add('dark') } });
+  ready();
+  all.onclick = () => step(all, async () => {
+    if (!await sendDrawing(all, d)) return; const told = say.textContent; say.textContent = 'Putting the link in your message.'; const link = await keepDrawing(d.file); ready(link);
+    say.textContent = link ? told.replace(SAVED, 'Ready. Your copy is in your downloads.') : told; all.classList.remove('dark'); a.classList.add('dark');
+  });
   each.onclick = () => step(each, async () => { say.textContent = 'Preparing your pictures.'; const end = waiting(say, d.set.full && !d.set.jobs?.night ? 'again' : 'file', true); for (const [k, p] of [['before', { after: d.set.before }], ...await hoursFor(d)]) { save(await blobOf(p.full || p.after), `stonenleaf-${k.toLowerCase().replaceAll(' ', '-')}.jpg`); await new Promise(r => setTimeout(r, 700)) } end(); say.textContent = SAVED });
   sendBox.showModal(); document.body.style.overflow = 'hidden';
 }
