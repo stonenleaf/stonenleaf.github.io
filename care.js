@@ -31,7 +31,7 @@ function careShow() {
   cbox.innerHTML = care.photos.map((p, i) => `<div><img src="${p}" alt="Your garden, photo ${i + 1}"><button type="button" data-i="${i}" aria-label="Remove photo ${i + 1}">×</button></div>`).join('') + (n < MOST ? `<label>${n ? 'Add more' : 'Add photos<br>of your space'}<small>${n ? `${n} of ${MOST}` : `Up to ${MOST}`}</small><input type="file" id="cfile" accept="image/*" multiple></label>` : '');
   cbox.toggleAttribute('data-empty', !n); $('#cread').hidden = !n || care.read === n && !care.changed;
   $('#cplants').textContent = care.plants.length ? `We can see ${care.plants.join(', ').toLowerCase()}.` : '';
-  const list = rows.map(([t, sum, q]) => `${t}${q ? ', ' + q.toLowerCase() : ''}: ${money(sum)}`).join('\n'), say = `\n\n${list}\n\n*About ${aed(total)} a ${care.year ? 'year' : 'month'}, with VAT*${n ? '\n\nI will attach the photos of my garden here.' : ''}`;
+  const list = rows.map(([t, sum, q]) => `${t}${q ? ', ' + q.toLowerCase() : ''}: ${money(sum)}`).join('\n'), say = `\n\n*Every plan includes*\nThe garden, plant beds, trimming and shaping\n\n*My plan*\n${list}\n\n*About ${aed(total)} a ${care.year ? 'year' : 'month'}, with VAT*${n ? '\n\nI will attach the photos of my garden here.' : ''}`;
   $('#cw').href = wa(`Hello stonenleaf, I would like a care plan for my garden.${say}`); $('#cvisit').href = wa(`Hello stonenleaf, I would like to book a site visit for a care plan.${say}\n\nMy area: \nBest day and time: `);
   $('#cnote').hidden = !n;
 }

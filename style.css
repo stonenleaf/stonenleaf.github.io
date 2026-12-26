@@ -241,3 +241,6 @@ legend,.fl label{font-weight:600;font-size:17px;letter-spacing:-.01em}.fl{align-
 @media(min-width:900px){.area::after,.area.ready::after{background:radial-gradient(ellipse 60vw 100% at 14% 40%,#fafaf88f 30%,#fafaf859 60%,#fafaf800),linear-gradient(#fafaf859,#fafaf800)}}
 .bi button{opacity:.95}.see h2{text-shadow:0 0 22px #fafaf8d9,0 0 6px #fafaf873}
 .area{perspective:calc(var(--pw)*2.44)}
+/* what every care plan covers, one row each, under the photos */
+.inc{margin-top:clamp(28px,4vh,44px)}.inc h3{font-weight:600;font-size:17px;letter-spacing:-.01em;margin-bottom:12px}.inc dl{display:block}.inc dl div{border:0;border-top:1px solid #0503;padding:12px 0 14px}.inc dt{border:0;padding:0;font-weight:700;font-size:17px;letter-spacing:-.01em;line-height:1.35}.inc dd{margin:2px 0 0;font-size:16px;line-height:1.4}
+@media(max-height:820px){#care .pcol{position:static}}
