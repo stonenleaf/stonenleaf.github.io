@@ -10,7 +10,7 @@
 
 <meta name="description" content="Gardens designed and built in Dubai.">
 <meta name="theme-color" content="#050505">
-<link rel="stylesheet" href="style.css?v=38">
+<link rel="stylesheet" href="style.css?v=39">
 </head>
 <body>
 <header class="top" id="top">
@@ -52,6 +52,7 @@
    <p class="fine" id="priv" hidden>Google makes the picture from your photo. We do not keep your photo.</p>
    <fieldset class="seg2"><legend class="vh">How to choose</legend><div class="chips duo" id="how"></div></fieldset>
    <fieldset class="seg2"><legend class="vh">Where it is</legend><div class="chips duo" id="place"></div></fieldset>
+   <fieldset class="out"><legend>Where we start</legend><div class="chips starts" id="from"></div><div class="old" id="old1" hidden></div></fieldset>
    <div class="fl"><label for="size" id="sizel">Space to work on</label><output id="sizeo" for="size"></output><input type="range" id="size" min="0" max="24" step="1"></div>
    <fieldset class="seg2 in"><legend>What to dress</legend><div class="chips duo" id="dress"></div></fieldset>
    <fieldset class="out pick"><legend>Choose a look</legend><div class="looks" id="looks"></div></fieldset>
@@ -59,7 +60,7 @@
    <fieldset class="in pick"><legend>Plants I love</legend><div class="fd"><input type="search" id="qin" placeholder="Find a plant" aria-label="Find a plant" autocomplete="off"><p class="fine" role="status"></p></div><div class="pks" id="room"></div></fieldset>
    <fieldset class="out pick"><legend>Trees and palms I love</legend><div class="fd"><input type="search" id="qout" placeholder="Find a tree or a flower" aria-label="Find a tree or a flower" autocomplete="off"><p class="fine" role="status"></p></div><div class="pks" id="trees"></div></fieldset>
    <fieldset class="out pick"><legend>Flowers and greenery I love</legend><div class="pks" id="love"></div></fieldset>
-   <fieldset class="adds" id="extra"><legend>And add</legend><div id="xs"></div><div class="out"><p class="hd">Watering and what stays</p><div class="chips" id="xk"></div></div><p class="fine" id="fitmsg" role="status"></p></fieldset>
+   <fieldset class="adds" id="extra"><legend>And add</legend><div id="xs"></div><div class="out"><p class="hd">On a wall</p><div class="chips" id="xk"></div><div class="stays"><p class="hd">What stays</p><div class="chips" id="xstay"></div></div></div><p class="fine" id="fitmsg" role="status"></p></fieldset>
    <div class="fl" id="wlf" hidden><label for="wl">Length of the leafy wall</label><output id="wlo" for="wl"></output><input type="range" id="wl" min="1" max="10" step="0.5" value="3"></div>
    <fieldset><legend>Three ways to do it</legend><div class="lv" id="level"></div></fieldset>
    <button class="btn dark wide" id="show">Show me</button><p class="fine" id="msg" role="status"></p>
@@ -76,7 +77,7 @@
   <div class="two"><label class="btn"><span id="tfl">Use my photo</span><input type="file" id="file2" accept="image/*"></label><button type="button" class="btn" id="tsample">Use the sample</button></div>
   <div class="vw" id="vw2" hidden></div><button type="button" class="mkb" id="mkb2" hidden></button><p class="fine mkh" hidden></p><p class="fine" id="tmsg" role="status"></p>
   <div class="seg" id="tplace" role="group" aria-label="Where it is"><button data-v="out">Outdoors</button><button data-v="in">Indoors</button></div>
-  <div class="seg" id="start" role="group" aria-label="Where you start"><button id="fromBare" aria-pressed="true">Bare plot</button><button id="fromHave" aria-pressed="false">Garden already there</button></div>
+  <div class="seg" id="start" role="group" aria-label="Where you start"><button type="button" data-v="fresh">Start afresh</button><button type="button" data-v="scrap">Scrap and redo</button><button type="button" data-v="keep">Add to my garden</button></div><div class="old" id="old2" hidden></div>
   <div class="fd" hidden><input type="search" id="qt" placeholder="Find a plant" aria-label="Find a plant" autocomplete="off"><p class="fine" role="status"></p></div>
   <div id="items"></div>
   <div class="sum" aria-live="polite"><div class="tot" id="tot"></div><p id="totn"></p><button type="button" class="btn wide" id="tryshow" hidden>Show it on my photo</button><p class="fine" id="tsorry" role="status"></p><details><summary>See every line</summary><div id="lines"></div></details><div class="acts"><a class="go" id="tryw" href="https://wa.me/971504623427">Ask for a quote</a> <button type="button" class="go ln2" id="tryx" hidden>Download my drawing</button><p class="fine" role="status"></p><a class="go ln2 visit" data-at="try" href="https://wa.me/971504623427">Book a site visit</a></div></div>
@@ -116,7 +117,7 @@
 <dialog id="dlg" aria-label="Garden details"></dialog>
 <dialog id="send" aria-label="Send your design"></dialog>
 <dialog id="menu" aria-label="Menu"><img class="em" src="img/emblem-white.webp" width="192" height="195" alt=""><button class="x" aria-label="Close"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M12.5 22h19"/><path d="M12.5 22h19"/><path d="M12.5 22h19"/></svg></button><nav><a href="#yours">Picture your space</a><a href="#try">Now you try</a><a href="#care">Care plan</a><a href="#gardens">Gardens</a><a href="#design">Design</a><a href="#services">Services</a><a href="#begin">Begin</a><p>© stonenleaf LANDSCAPING</p></nav></dialog>
-<script src="prices.js?v=38"></script><script src="features.js?v=38"></script>
-<script src="space3d.js?v=38"></script>
-<script src="app.js?v=38"></script><script src="views.js?v=38"></script><script src="care.js?v=38"></script><script src="ios.js?v=38"></script>
+<script src="prices.js?v=39"></script><script src="features.js?v=39"></script>
+<script src="space3d.js?v=39"></script>
+<script src="app.js?v=39"></script><script src="views.js?v=39"></script><script src="care.js?v=39"></script><script src="ios.js?v=39"></script>
 </body></html>

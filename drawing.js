@@ -31,14 +31,28 @@ window.exportDrawing = async ({ set, views = [], title, facts, lines, total, dat
   // the space from above in metres: its real walls and corners, and everything in its place
   function above(x, p) {
     if (!p.corners) p = { ...p, corners: [[0, 0, true], [p.width, 0, true], [p.width, p.depth, true], [0, p.depth, true]], shapes: p.shapes.map(g => ({ ...g, x: (g.x + g.w / 2) / 100 * p.width, y: (g.y + g.d / 2) / 100 * p.depth, w: g.w / 100 * p.width, d: g.d / 100 * p.depth, turn: 0 })) };
+    p = { ...p, shapes: p.shapes.map(g => g.kind === 'furniture' && /\b(house|villa|building|garage|shed)\b/i.test(g.label) ? { ...g, kind: 'house' } : g) };
     const bw = 1400, bh = H - 560, k = Math.min(bw / p.width, bh / p.depth), ox = M + 60 + (bw - p.width * k) / 2, oy = 350 + (bh - p.depth * k) / 2, X = v => ox + v * k, Y = v => oy + v * k, key = [], marks = [];
     const order = ['keep clear', 'lawn', 'paving', 'bed', 'house', 'furniture', 'pool', 'pond', 'water feature', 'outdoor kitchen', 'seating', 'fire table', 'plant', 'tree', 'gazebo or pergola', 'light'], onWall = ['window', 'door', 'leafy wall', 'wood cladding', 'shelf'];
     const circle = (cx, cy, r, fill) => { x.beginPath(); x.arc(cx, cy, r, 0, 7); if (fill) { x.fillStyle = fill; x.fill() } x.stroke() };
     const outline = () => { x.beginPath(); p.corners.forEach(([a, b], i) => i ? x.lineTo(X(a), Y(b)) : x.moveTo(X(a), Y(b))); x.closePath() };
     // draws one shape around its own middle, turned the way it stands
     const at = (g, paint) => { x.save(); x.translate(X(g.x), Y(g.y)); x.rotate(g.turn * Math.PI / 180); const w = Math.max(8, g.w * k), d = Math.max(8, g.d * k); x.strokeStyle = INK; x.lineWidth = 2; paint(w, d, -w / 2, -d / 2); x.restore() };
+    // the corners of a shape on the page, and the middle of the part of it that lies inside the space
+    const box = g => { const t = g.turn * Math.PI / 180, c = Math.cos(t), s = Math.sin(t); return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => { const a = i * g.w / 2, b = j * g.d / 2; return [g.x + a * c - b * s, g.y + a * s + b * c] }) };
+    // the ground is covered once: lawn ends at beds, beds at paving, and all of them at the house and the water
+    const GROUND = ['lawn', 'bed', 'paving', 'pond', 'pool', 'house'], ground = p.shapes.filter(g => GROUND.includes(g.kind)).sort((a, b) => GROUND.indexOf(a.kind) - GROUND.indexOf(b.kind));
+    const inBox = (g, [a, b]) => { const t = g.turn * Math.PI / 180, u = a - g.x, v = b - g.y; return Math.abs(u * Math.cos(t) + v * Math.sin(t)) < g.w / 2 && Math.abs(v * Math.cos(t) - u * Math.sin(t)) < g.d / 2 };
+    const middle = g => {
+      const i = ground.indexOf(g), over = i < 0 ? [] : [...ground.slice(i + 1), ...(g.kind === 'house' ? [] : p.shapes.filter(o => o.kind === 'furniture'))], open = q => within(q) && !over.some(o => inBox(o, q)); if (open([g.x, g.y])) return [g.x, g.y];
+      const [a, b, , d] = box(g), pick = ok => { const seen = []; for (let i = .5; i < 24; i++) for (let j = .5; j < 24; j++) { const q = [0, 1].map(v => a[v] + (b[v] - a[v]) * i / 24 + (d[v] - a[v]) * j / 24); if (ok(q)) seen.push(q) } return seen };
+      let seen = pick(open); if (seen.length < 6) seen = pick(within); if (seen.length < 6) return null;
+      const m = [0, 1].map(v => seen.reduce((n, q) => n + q[v], 0) / seen.length), far = q => Math.hypot(q[0] - m[0], q[1] - m[1]); return seen.reduce((a, b) => far(b) < far(a) ? b : a);
+    };
+    const cut = g => { const i = ground.indexOf(g); if (i >= 0) ground.slice(i + 1).forEach(o => { x.beginPath(); x.rect(0, 0, W, H); if (o.kind === 'pond') x.ellipse(X(o.x), Y(o.y), o.w * k / 2, o.d * k / 2, o.turn * Math.PI / 180, 0, 7); else { box(o).forEach(([a, b], j) => j ? x.lineTo(X(a), Y(b)) : x.moveTo(X(a), Y(b))); x.closePath() } x.clip('evenodd') }) };
     x.save(); outline(); x.fillStyle = '#fbfbf8'; x.fill(); x.clip();
     p.shapes.filter(g => order.includes(g.kind)).sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind)).forEach(g => {
+      x.save(); cut(g);
       // the floor a door needs, or a space the visitor marked, in its true shape
       if (g.kind === 'keep clear' && g.outline) { const way = () => { x.beginPath(); g.outline.forEach(([a, b], i) => i ? x.lineTo(X(a), Y(b)) : x.moveTo(X(a), Y(b))); x.closePath() }, xs = g.outline.map(q => X(q[0])), ys = g.outline.map(q => Y(q[1])), l = Math.min(...xs), t = Math.min(...ys), w = Math.max(...xs) - l, d = Math.max(...ys) - t; x.save(); way(); x.clip(); x.strokeStyle = '#c7422b80'; x.lineWidth = 2; x.beginPath(); for (let i = -d; i < w; i += 16) { x.moveTo(l + i, t + d); x.lineTo(l + i + d, t) } x.stroke(); x.restore(); x.strokeStyle = '#c7422b'; x.lineWidth = 2; x.setLineDash([12, 8]); way(); x.stroke(); x.setLineDash([]) }
       else at(g, (w, d, l, t) => {
@@ -59,14 +73,15 @@ window.exportDrawing = async ({ set, views = [], title, facts, lines, total, dat
         if (g.kind === 'tree') { const r = Math.max(26, Math.min(w, d) / 2); circle(0, 0, r, 'rgba(11,142,54,.18)'); x.lineWidth = 1.2; x.beginPath(); for (let i = 0; i < 12; i++) { x.moveTo(0, 0); x.lineTo(Math.cos(i * .5236) * r * .86, Math.sin(i * .5236) * r * .86) } x.stroke() }
         if (g.kind === 'plant') { const n = Math.min(g.count, 60), cols = Math.max(1, Math.min(n, Math.round(Math.sqrt(n * w / d)))), rows = Math.ceil(n / cols), r = Math.max(10, Math.min(w / cols, d / rows, 80) * .46); for (let i = 0; i < n; i++) circle(l + (i % cols + .5) * w / cols, t + (Math.floor(i / cols) + .5) * d / rows, r, 'rgba(11,142,54,.3)') }
       });
-      if (g.kind === 'house' || g.kind === 'furniture') marks.push([g, g.label]); else mark(g);
+      x.restore(); if (g.kind === 'house' || g.kind === 'furniture') marks.push([g, g.label]); else mark(g);
     });
     x.restore();
     // only walls the photo shows are drawn; a side it does not show stays open and says so
     const n = p.corners.length; x.lineCap = 'square'; x.strokeStyle = INK;
-    p.corners.forEach(([a, b, seen], i) => { const [c, d] = p.corners[(i + 1) % n], long = Math.hypot(c - a, d - b); if (!seen) { if (long * k > 60) { let t = Math.atan2(d - b, c - a); if (Math.abs(t) > Math.PI / 2 + .01) t += Math.PI; x.save(); x.translate(X((a + c) / 2), Y((b + d) / 2)); x.rotate(t); x.fillStyle = '#fff'; x.fillRect(-84, -19, 168, 38); x.say('Not known', 0, 9, 26, 600, GREY, 'center'); x.restore() } return }
+    const said = [], size = i => { const [a, b] = p.corners[i], [c, d] = p.corners[(i + 1) % n]; return Math.hypot(c - a, d - b) };
+    p.corners.map((q, i) => [q, i]).sort((a, b) => size(b[1]) - size(a[1])).forEach(([[a, b, seen], i]) => { const [c, d] = p.corners[(i + 1) % n], long = Math.hypot(c - a, d - b); if (!seen) { if (long * k > 60) { let t = Math.atan2(d - b, c - a); if (Math.abs(t) > Math.PI / 2 + .01) t += Math.PI; x.save(); x.translate(X((a + c) / 2), Y((b + d) / 2)); x.rotate(t); x.fillStyle = '#fff'; x.fillRect(-84, -19, 168, 38); x.say('Not known', 0, 9, 26, 600, GREY, 'center'); x.restore() } return }
       x.lineWidth = 11; x.beginPath(); x.moveTo(X(a), Y(b)); x.lineTo(X(c), Y(d)); x.stroke();
-      if (seen && long * k > 90) { let nx = (d - b) / long, ny = (a - c) / long; const m = [(a + c) / 2 + nx * .05, (b + d) / 2 + ny * .05]; if (within(m)) { nx = -nx; ny = -ny } let turn = Math.atan2(d - b, c - a); if (Math.abs(turn) > Math.PI / 2 + .01) turn += Math.PI; x.save(); x.translate(X((a + c) / 2) + nx * 34, Y((b + d) / 2) + ny * 34); x.rotate(turn); x.fillStyle = '#fff'; x.fillRect(-74, -16, 148, 32); x.say(`about ${long.toFixed(1)} m`, 0, 8, 24, 600, INK, 'center'); x.restore() } });
+      if (seen && long * k > 90) { let nx = (d - b) / long, ny = (a - c) / long; const m = [(a + c) / 2 + nx * .05, (b + d) / 2 + ny * .05]; if (within(m)) { nx = -nx; ny = -ny } const lx = X((a + c) / 2) + nx * 34, ly = Y((b + d) / 2) + ny * 34; if (said.some(([u, v]) => Math.hypot(u - lx, v - ly) < 120)) return; said.push([lx, ly]); let turn = Math.atan2(d - b, c - a); if (Math.abs(turn) > Math.PI / 2 + .01) turn += Math.PI; x.save(); x.translate(X((a + c) / 2) + nx * 34, Y((b + d) / 2) + ny * 34); x.rotate(turn); x.fillStyle = '#fff'; x.fillRect(-74, -16, 148, 32); x.say(`about ${long.toFixed(1)} m`, 0, 8, 24, 600, INK, 'center'); x.restore() } });
     x.lineCap = 'butt';
     // a door that opens into the room is drawn open, with the way it swings
     p.shapes.filter(g => g.swing).forEach(g => { const [h, ...arc] = g.swing, [a, b] = arc[arc.length - 1]; x.strokeStyle = INK; x.lineWidth = 4; x.beginPath(); x.moveTo(X(h[0]), Y(h[1])); x.lineTo(X(a), Y(b)); x.stroke(); x.lineWidth = 1.6; x.beginPath(); arc.forEach(([c, d], i) => i ? x.lineTo(X(c), Y(d)) : x.moveTo(X(c), Y(d))); x.stroke() });
@@ -81,11 +96,18 @@ window.exportDrawing = async ({ set, views = [], title, facts, lines, total, dat
     });
     function within([a, b]) { let on = false; p.corners.forEach(([c, d], i) => { const [e, f] = p.corners[(i + 1) % n]; if ((d > b) !== (f > b) && a < (e - c) * (b - d) / (f - d) + c) on = !on }); return on }
     function mark(g) { let i = key.findIndex(q => q[0] === g.label); if (i < 0) i = key.push([g.label, 0, g.kind]) - 1; key[i][1] += g.count; marks.push([g, i + 1]) }
-    const placed = []; marks.forEach(([g, t]) => {
-      let cx = X(g.x), cy = Y(g.y); if (typeof t === 'string') { if (Math.max(g.w, g.d) * k > t.length * 11) x.say(t, cx, cy + 8, 22, 600, INK, 'center'); return }
-      for (let i = 0; i < 12 && placed.some(([a, b]) => Math.hypot(a - cx, b - cy) < 44); i++) { cx = X(g.x) + Math.cos(i * 1.1) * 46; cy = Y(g.y) + Math.sin(i * 1.1) * 46 } placed.push([cx, cy]); x.strokeStyle = '#fff'; x.lineWidth = 3; circle(cx, cy, 21, INK); x.say(t, cx, cy + 8, 23, 800, '#fff', 'center')
+    // names first, then the numbers around them, so that nothing is printed over a name or outside the walls
+    const placed = [], names = []; marks.sort((a, b) => (typeof b[1] === 'string') - (typeof a[1] === 'string')).forEach(([g, t]) => {
+      const m = middle(g); if (!m) return; const mx = X(m[0]), my = Y(m[1]);
+      if (typeof t === 'string') {
+        const wide = t.length * 12; if (Math.max(g.w, g.d) * k <= wide) return; const free = [0, 34, -34, 68, -68].find(s => !names.some(([a, b, w]) => Math.abs(a - mx) < (w + wide) / 2 && Math.abs(b - my - s) < 30)); if (free === undefined) return;
+        names.push([mx, my + free, wide]); x.fillStyle = '#ffffffd9'; x.fillRect(mx - wide / 2 - 4, my + free - 16, wide + 8, 32); x.say(t, mx, my + free + 8, 22, 600, INK, 'center'); return;
+      }
+      const taken = (a, b) => placed.some(q => Math.hypot(q[0] - a, q[1] - b) < 44) || names.some(([c, d, w]) => Math.abs(c - a) < w / 2 + 24 && Math.abs(d - b) < 38); let cx = mx, cy = my;
+      for (let i = 0; i < 48 && taken(cx, cy); i++) { const far = 46 + (i / 12 | 0) * 24; cx = mx + Math.cos(i * .524) * far; cy = my + Math.sin(i * .524) * far }
+      placed.push([cx, cy]); x.strokeStyle = '#fff'; x.lineWidth = 3; circle(cx, cy, 21, INK); x.say(t, cx, cy + 8, 23, 800, '#fff', 'center');
     });
-    x.say('The photo was taken from this side', X(p.width / 2), Math.min(H - 130, Y(p.depth) + 62), 24, 400, GREY, 'center');
+    x.say('The photo was taken from this side', X(p.width / 2), Math.min(H - 130, Y(p.depth) + 80), 24, 400, GREY, 'center');
     let y = 330; const lx = M + 1580, lw = W - M - lx, stepY = Math.min(58, (H - 760) / Math.max(1, key.length));
     key.forEach(([t, c, kind], i) => { x.strokeStyle = INK; x.lineWidth = 2; circle(lx + 20, y - 8, 18, INK); x.say(i + 1, lx + 20, y, 21, 800, '#fff', 'center'); const area = ['lawn', 'paving', 'bed', 'leafy wall', 'wood cladding', 'keep clear', 'pool', 'pond'].includes(kind); x.wrap(area ? t : `${c} × ${t}`, lx + 56, y, 26, lw - 56, INK, 600); y += stepY });
     x.wrap('Only walls the photo shows are drawn. Sides marked not known are outside the photo. Sizes and positions are approximate. They come from one photo and must be checked on site before any work starts. Quantities are in the item list.', lx, H - 310, 24, lw, GREY);
