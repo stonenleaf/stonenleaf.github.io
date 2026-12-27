@@ -150,11 +150,22 @@ const store = { get() { try { return JSON.parse(localStorage.snl || '{}') } catc
 /* ---------- waiting ---------- */
 // how many seconds each thing takes. It learns from this visitor's own waits.
 const TOOK = { read: 8, picture: 42, again: 32, care: 14, file: 5, plan: 110, ...store.get().took };
+// A lost connection, a busy service or a phone that went to another app for a moment never reaches the visitor: it goes on by itself, and the bar keeps moving.
+const pause = ms => new Promise(r => setTimeout(r, ms)), until = (ok, on, name, most) => ok() ? null : new Promise(r => { const f = () => { if (ok()) { on.removeEventListener(name, f); r() } }; on.addEventListener(name, f); if (most) setTimeout(r, most) });
 async function service(path, body) {
+  const from = Date.now();
+  for (let n = 0; ; n++) try { return await ask1(path, body) }
+  catch (e) {
+    const passes = !e.status || e.status >= 500 || e.status === 429 && !e.message || e.status === 422 && path === 'picture' && !n;
+    if (!passes || n > 3 || Date.now() - from > 330000) throw e;
+    await until(() => !document.hidden, document, 'visibilitychange'); await until(() => navigator.onLine !== false, window, 'online', 60000); await pause([800, 4000, 9000, 15000][n] + Math.random() * 800);
+  }
+}
+async function ask1(path, body) {
   const stop = new AbortController, t = setTimeout(() => stop.abort(), 200000), from = Date.now();
   try {
-    const r = await fetch(`${PICTURE_SERVICE}/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ visitor: visitor(), ...body }), signal: stop.signal }), d = await r.json();
-    if (!r.ok) throw Object.assign(Error(d.message || ''), { status: r.status });
+    const r = await fetch(`${PICTURE_SERVICE}/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ visitor: visitor(), ...body }), signal: stop.signal }), d = await r.json().catch(() => ({}));
+    if (!r.ok || !Object.keys(d).length) throw Object.assign(Error(d.message || ''), { status: r.ok ? 502 : r.status });
     TOOK[path] = Math.max(3, Math.round((TOOK[path] + (Date.now() - from) / 1000) / 2)); store.set({ took: TOOK }); return d;
   } catch (e) { throw stop.signal.aborted ? Error('This took far too long, so we stopped it. Please try again.') : e } finally { clearTimeout(t) }
 }
@@ -264,7 +275,7 @@ hint = null; // what the service suggests for this photo: a look, plants, and ho
 async function readSpace() {
   const me = run; old.set = false; tag('Reading your space'); $('#wait').dataset.k = 'read'; $('#wait').hidden = false; $('#tmsg').textContent = 'Reading your space'; let d = null; hint = null; $('#show').disabled = true; document.querySelectorAll('[name=place]').forEach(b => b.checked = false); trying?.();
   try { d = await service('read', { photo }) }
-  catch (err) { d = null; if (me === run) retry(ph, err, readSpace); if (me === run) $('#msg').textContent = (err instanceof TypeError ? '' : err.message) || ''; if (me === run) $('#msg').textContent = $('#msg').textContent.trim() + ` ${ASK}` }
+  catch (err) { d = null; if (me === run) $('#msg').textContent = err.status === 429 && err.message ? `${err.message} ${ASK}` : ASK } // it works without the reading too: the visitor says what it is
   if (me === run) { $('#show').disabled = false; $('#tmsg').textContent = d ? '' : ASK }
   if (me !== run) return; $('#wait').hidden = true; tag('Your space today'); if (!d) return;
   { const old = f.dataset.place; $(`[name=place][value=${d.place}]`).checked = true; if (old !== d.place) setPlace(d.place) }
@@ -276,7 +287,7 @@ let marks = []; const markers = [], markKey = () => JSON.stringify(marks);
 function marker(box, img, btn, before, after) {
   const g = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), bar = document.createElement('div'); g.setAttribute('class', 'mk'); g.setAttribute('preserveAspectRatio', 'xMidYMid slice'); g.setAttribute('aria-hidden', 'true');
   bar.className = 'pb mkbar'; bar.innerHTML = '<button type="button">Undo</button><button type="button">Clear all</button><button type="button">Done</button>'; bar.hidden = true; box.append(g, bar); let line = null, on = false;
-  const show = () => {
+  const show = () => { box.toggleAttribute('data-marking', on && !!(line || marks.length));
     const w = img.naturalWidth || 3, h = img.naturalHeight || 4, all = line ? [...marks, line] : marks; g.setAttribute('viewBox', `0 0 ${w} ${h}`); g.toggleAttribute('data-on', on); g.style.display = photo && all.length && !img.hidden || on ? '' : 'none';
     g.innerHTML = all.map(l => `<polyline points="${l.map(([x, y]) => `${x * w},${y * h}`).join(' ')}"/>`).join(''); btn.hidden = !photo || !PICTURE_SERVICE || on; btn.textContent = marks.length ? `${marks.length} ${marks.length > 1 ? 'spaces' : 'space'} left out. Change` : 'Mark the spaces to leave out'; btn.nextElementSibling.hidden = btn.hidden && !on; btn.nextElementSibling.textContent = on ? 'Draw a line around each spot with your finger or mouse. Tap Done when you finish.' : marks.length ? 'Nothing will be placed there.' : 'Draw around a door, a cupboard or any spot where you want nothing placed. We design around it.'; bar.firstChild.disabled = bar.children[1].disabled = !marks.length;
   };
@@ -570,7 +581,7 @@ const planOf = d => {
   return kept[k] ||= service('plan', { photo: d.set.full, place: d.place, items, size: d.size, ...(d.set.lens ? { lens: d.set.lens } : {}), ...(d.set.cam ? { cam: d.set.cam, high: d.set.high } : {}) }).then(r => asPlaced(r.plan, d.set)).catch(() => null).then(p => { if (p) kept[k].ready = 1; else delete kept[k]; return p });
 };
 // the part that makes the PDF is fetched when it is first needed
-const penReady = () => window.exportDrawing ? null : new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js?v=48'; s.onload = y; s.onerror = n; document.head.append(s) });
+const penReady = () => window.exportDrawing ? null : new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js?v=49'; s.onload = y; s.onerror = n; document.head.append(s) });
 // the design as a file for the team
 async function sendDrawing(b, d, say = b.nextElementSibling, host) {
   const was = b.textContent, job = planOf(d), kind = !d.set.full ? 'file' : d.set.plans?.[JSON.stringify(art(d.cart))]?.ready ? 'file' : 'plan', end = host ? waiting(host, kind) : waiting(say, kind, true); b.disabled = true; b.textContent = 'Drawing it up'; if (kind === 'plan') say.textContent = 'We draw your plan and add your pictures from dawn to night. ' + (d.place === 'in' ? 'About a minute.' : 'About two minutes.');
@@ -654,15 +665,15 @@ trying = () => {
   tryIt();
 };
 // where the visitor put things on the photo; kept until they start over or change the photo
-let put = null, placeJob = null; const putFor = cart => { if (!put || put.photo !== photo || put.at !== place() || !window.inStep) return null; const list = inStep(cart, put.list); return list.length ? { cam: put.cam, list } : null }, tryKey = cart => { const p = putFor(cart); return seenAs(cart, begun()) + markKey() + (p ? JSON.stringify(p.list) : '') };
+let put = null, placeJob = null; const putFor = cart => { if (!put || put.photo !== photo || put.at !== place() || !window.inStep) return null; const list = inStep(cart, put.list); return list.length ? { cam: put.cam, list, doors: put.doors } : null }, tryKey = cart => { const p = putFor(cart); return seenAs(cart, begun()) + markKey() + (p ? JSON.stringify(p.list) : '') };
 const part = (src, v) => new Promise((y, n) => { const s = document.createElement('script'); s.src = `${src}?v=${v}`; s.onload = y; s.onerror = n; document.head.append(s) });
 $('#tput').onclick = async e => {
   if (!told()) { $('#tmsg').textContent = ASK; return } if (!inside() && !begun()) { $('#tmsg').textContent = NEED; $('#start').scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' }); return }
   const b = e.currentTarget, me = photo, at = place(), was = b.textContent; b.disabled = true; $('#tsorry').textContent = ''; b.textContent = 'Turning your photo into a drawing'; const end = waiting(b.parentNode, 'read', true);
   try {
     if (placeJob?.photo !== me || placeJob.at !== at) { placeJob = { photo: me, at, job: service('place', { photo: me, place: at, ...(lensOf ? { lens: lensOf } : {}) }) }; const j = placeJob; j.job.catch(() => { if (placeJob === j) placeJob = null }) }
-    const [space, src] = await Promise.all([placeJob.job, pic(me), window.placer ? 0 : part('drag.js', 48)]); if (photo !== me || place() !== at) return;
-    const cart = tryCart(); placer($('#put'), { picture: src, space, cart, inside: at === 'in', put: putFor(cart)?.list || [], marks, name: id => AREAS.includes(id) && N[id][2] || N[id][0].split(',')[0], amount, placed: id => !POTS[id] && !OUT.has(id) && !/^(drip-fixed|delivery|setup)/.test(id), done: (list, go) => { put = list.length ? { photo: me, at, cam: { found: space.found, h: space.h }, list } : null; tryIt(); if (go) $('#tryshow').onclick({ currentTarget: $('#tryshow') }) } });
+    const [space, src] = await Promise.all([placeJob.job, pic(me), window.placer ? 0 : part('drag.js', 49)]); if (photo !== me || place() !== at) return;
+    const cart = tryCart(); placer($('#put'), { picture: src, space, cart, inside: at === 'in', put: putFor(cart)?.list || [], marks, name: id => AREAS.includes(id) && N[id][2] || N[id][0].split(',')[0], amount, placed: id => !POTS[id] && !OUT.has(id) && !/^(drip-fixed|delivery|setup)/.test(id), done: (list, go) => { put = list.length ? { photo: me, at, cam: { found: space.found, h: space.h }, list, doors: space.doors || [] } : null; tryIt(); if (go) $('#tryshow').onclick({ currentTarget: $('#tryshow') }) } });
   } catch (err) { $('#tsorry').textContent = sorry(err) } finally { end(); b.disabled = false; b.textContent = was; tryIt() }
 };
 function tryIt() {
