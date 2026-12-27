@@ -114,10 +114,10 @@ rail.addEventListener('click', e => {
   dlg.showModal(); document.body.style.overflow = 'hidden'; dlg.querySelector('.x').onclick = () => dlg.close();
   dlg.querySelector('.dt').onclick = async e => {
     const to = e.target.closest('[data-s], .jgo'); if (!to) return;
-    try { if (!window.journey) await (steps5 ||= part('gardens.js', 55)) } catch { steps5 = null; return }
+    try { if (!window.journey) await (steps5 ||= part('gardens.js', 56)) } catch { steps5 = null; return }
     if (dlg.open && to.isConnected) journey(g[1], g[0], to.dataset.s === 'keep' ? 'keep' : to.dataset.s ? +to.dataset.s : null, to.closest('.jgo') || to.querySelector('button'));
   };
-  if (!window.journey) (steps5 ||= part('gardens.js', 55)).catch(() => steps5 = null);
+  if (!window.journey) (steps5 ||= part('gardens.js', 56)).catch(() => steps5 = null);
 });
 dlg.addEventListener('close', () => document.body.style.overflow = ''); // a click on the blurred page around the card closes it
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close() });
@@ -611,7 +611,7 @@ const planOf = d => {
   return kept[k] ||= service('plan', { photo: d.set.full, place: d.place, items, size: d.size, ...(d.set.lens ? { lens: d.set.lens } : {}), ...(d.set.cam ? { cam: d.set.cam, high: d.set.high } : {}) }).then(r => asPlaced(r.plan, d.set)).catch(() => null).then(p => { if (p) kept[k].ready = 1; else delete kept[k]; return p });
 };
 // the part that makes the PDF is fetched when it is first needed
-const penReady = () => window.exportDrawing ? null : new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js?v=55'; s.onload = y; s.onerror = n; document.head.append(s) });
+const penReady = () => window.exportDrawing ? null : new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js?v=56'; s.onload = y; s.onerror = n; document.head.append(s) });
 // the design as a file for the team
 async function sendDrawing(b, d, say = b.nextElementSibling, host) {
   const was = b.textContent, job = planOf(d), kind = !d.set.full ? 'file' : d.set.plans?.[JSON.stringify(art(d.cart))]?.ready ? 'file' : 'plan', end = host ? waiting(host, kind) : waiting(say, kind, true); b.disabled = true; b.textContent = 'Drawing it up'; if (kind === 'plan') say.textContent = 'We draw your plan and add your pictures from dawn to night. ' + (d.place === 'in' ? 'About a minute.' : 'About two minutes.');
@@ -705,7 +705,7 @@ $('#tput').onclick = async e => {
   const b = e.currentTarget, me = photo, at = place(), was = b.textContent; b.disabled = true; $('#tsorry').textContent = ''; b.textContent = 'Turning your photo into a drawing'; const end = waiting(b.parentNode, 'read', true);
   try {
     if (placeJob?.photo !== me || placeJob.at !== at) { placeJob = { photo: me, at, job: service('place', { photo: me, place: at, ...(lensOf ? { lens: lensOf } : {}) }) }; const j = placeJob; j.job.catch(() => { if (placeJob === j) placeJob = null }) }
-    const [space, src] = await Promise.all([placeJob.job, pic(me), window.placer ? 0 : part('drag.js', 55)]); if (photo !== me || place() !== at) return;
+    const [space, src] = await Promise.all([placeJob.job, pic(me), window.placer ? 0 : part('drag.js', 56)]); if (photo !== me || place() !== at) return;
     const cart = tryCart(); placer($('#put'), { picture: src, space, cart, inside: at === 'in', put: putFor(cart)?.list || [], marks, name: id => AREAS.includes(id) && N[id][2] || N[id][0].split(',')[0], amount, placed: id => !POTS[id] && !OUT.has(id) && !/^(drip-fixed|delivery|setup)/.test(id), done: (list, go) => { put = list.length ? { photo: me, at, cam: { found: space.found, h: space.h }, list, doors: space.doors || [] } : null; tryIt(); if (go) $('#tryshow').onclick({ currentTarget: $('#tryshow') }) } });
   } catch (err) { $('#tsorry').textContent = sorry(err) } finally { end(); b.disabled = false; b.textContent = was; tryIt() }
 };
