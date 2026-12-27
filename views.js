@@ -24,10 +24,10 @@ const hourOf = (set, night, hour) => {
 /* ---------- dawn to night, and the years ahead ---------- */
 const HOURS = ['dawn', 'morning', 'midday', 'dusk', 'night'], YEARS = [['year1', 'In 1 year'], ['year3', 'In 3 years']], title = t => t[0].toUpperCase() + t.slice(1);
 // asks the service for the same picture at another time. Each one is made once and kept with the design.
-function later(d, scene) {
+function later(d, scene, drawing) {
   const s = d.set; if (scene === 'night' && s.night) return Promise.resolve({ after: s.night }); if (!s.full) return Promise.reject(Error('')); s.jobs ||= {};
   return s.jobs[scene] ||= (async () => {
-    const a = await service('again', { photo: s.full, scene, items: d.cart, place: d.place });
+    const a = await service('again', { photo: s.full, scene, items: d.cart, place: d.place, ...(drawing ? { drawing: true } : {}) });
     const [p, z] = await Promise.all([pic(a.picture), pic(a.depth)]), w = s.after.width, h = s.after.height; return { full: a.picture, after: flat(p, w, h), depth: flat(z, s.depth.width, s.depth.height) };
   })().catch(e => { delete s.jobs[scene]; throw e });
 }
@@ -79,7 +79,7 @@ function openSend(name, href, get) {
 }
 // every picture of a design: the five hours if the night can be made, and the years already looked at
 async function hoursFor(d) {
-  let hours = HOURS; try { await later(d, 'night') } catch { hours = ['morning', 'midday'] }
+  let hours = HOURS; try { await later(d, 'night', true) } catch { hours = ['morning', 'midday'] }
   const out = []; for (const h of hours) out.push([title(h), await viewOf(d, h)]);
   for (const [k, t] of YEARS) if (d.set.jobs?.[k]) try { out.push([t, await d.set.jobs[k]]) } catch { } return out;
 }
