@@ -314,3 +314,7 @@ form:not([data-start=keep]) .stays{display:none}
 @media(max-width:760px),(max-width:1100px) and (orientation:portrait){.jm{display:grid;grid-template-columns:1fr 1fr;gap:12px}.jm .go{margin:0;min-width:0}.jm .go:first-child[hidden]+.go{grid-column:1/-1}}
 .jq>h3,.jk>h3{margin-bottom:.5em}.jy footer h3{margin-bottom:.65em}.jr small{min-height:2.7em}@media(max-width:760px){.jq,.jk{padding-top:64px}}
 @media(max-width:350px){.jq fieldset button{font-size:14.5px;padding:14px 4px}}
+/* the size of the complete library, under what is shown here */
+.jq>p b{font-weight:800}.jl{display:grid;gap:14px;margin-top:44px;padding-top:26px;border-top:2px solid var(--green)}.jl>b{font-size:clamp(38px,5vw,76px);font-weight:800;letter-spacing:-.05em;line-height:.95;color:var(--green)}.jl p{font-size:clamp(17px,1.35vw,20px);line-height:1.45;max-width:34em}.jl p+p{margin-top:10px;color:var(--grey)}.jl button{font-weight:800;color:var(--ink);text-decoration:underline;text-underline-offset:4px;padding:4px 0}
+@media(min-width:761px){.jl{grid-template-columns:auto minmax(0,1fr);gap:clamp(28px,5vw,80px);align-items:start}}
+@media(max-width:350px){.jm .go{font-size:15px}}

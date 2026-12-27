@@ -22,9 +22,10 @@ window.PLANTSAY={"date-palm":["Phoenix dactylifera","The palm of the Emirates. T
       <ol class="jst">${J.steps.map((s, i) => `<li><h3><button aria-expanded="false" aria-controls="js${i}" data-st="${i}"><i>${i + 1}</i><span>${s.h}<em>${s.s}</em></span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 10h14"/><path d="M10 3v14"/></svg></button></h3>
         <div class="jb" id="js${i}" hidden><div class="ja"><p>${s.p}</p><h4>What we take into account</h4><dl>${s.w.map(w => `<div><dt>${w[0]}</dt><dd>${w[1]}</dd></div>`).join('')}</dl></div><div class="jp">${s.i.map(x => `<figure>${pic(x[0])}<figcaption>${x[1]}</figcaption></figure>`).join('')}</div>
         <button class="go k" data-next="${i + 1}">${i + 1 < last ? 'Next step' : 'Try it yourself'}</button></div></li>`).join('')}</ol>
-      <section class="jq"><h3>${J.pick.h}</h3><p>A small taste of how we choose. Answer as many as you like and watch the list get shorter.</p>
+      <section class="jq"><h3>${J.pick.h}</h3><p>Answer as many as you like and watch the list get shorter. <b>We show only some kinds here, to give you an idea.</b></p>
         ${J.pick.q.map((q, i) => `<fieldset data-q="${i}"><legend>${q[0]}</legend><div>${q[1].map(a => `<button data-a="${a[1]}" aria-pressed="false">${a[0]}</button>`).join('')}</div></fieldset>`).join('')}
-        <p class="jc" aria-live="polite"></p><div class="jr"></div><div class="jm"><button class="go k" data-more>Show me others</button><button class="go" data-clear>Start again</button></div></section>
+        <p class="jc" aria-live="polite"></p><div class="jr"></div><div class="jm"><button class="go k" data-more>Show me others</button><button class="go" data-clear>Start again</button></div>
+        <div class="jl"><b>More than 10,600</b><div><p>That is how many items our complete library holds, for gardens, terraces and indoors. What you see here is only a small part of it.</p><p>You can choose from more of them in <button data-try>Now you try</button>. Even that is not everything. The complete library opens when we design with you.</p></div></div></section>
       <section class="jk"><h3>How we keep it easy</h3><div><div><h4>Less upkeep</h4>${list(J.keep.up)}</div><div><h4>Less energy and water</h4>${list(J.keep.en)}</div><div><h4>Kinder to the place</h4>${list(J.keep.gr)}</div></div>
         <p class="jf"><b>${J.fact[0]}</b><span>${J.fact[1]}<small>${J.fact[3] ? `Source: <a href="${J.fact[3]}" target="_blank" rel="noopener">${J.fact[2]}</a>` : J.fact[2]}</small></span></p></section>
       <footer><h3>Now see it in your own garden</h3><button class="go k" data-yours>Picture your space</button><p>The pictures of single things show the kind of item, not the exact one. We choose the exact one with you.</p></footer></div>`);
@@ -40,7 +41,7 @@ window.PLANTSAY={"date-palm":["Phoenix dactylifera","The palm of the Emirates. T
     function show() {
       const hit = all.filter(x => fits(x, said)), any = said.some(Boolean), n = many();
       jy.querySelectorAll('.jq fieldset').forEach((f, i) => f.querySelectorAll('button').forEach(b => { const on = said[i] === b.dataset.a; b.setAttribute('aria-pressed', on); b.disabled = !on && !all.some(x => fits(x, said.map((s, k) => k === i ? b.dataset.a : s))) }));
-      jy.querySelector('.jc').innerHTML = any ? `<b>${hit.length}</b> of ${all.length} ${J.pick.o ? '' : 'favourites '}${hit.length === 1 ? 'fits' : 'fit'} your answers` : `<b>${all.length}</b> ${J.pick.o ? 'to choose from here' : 'favourites to choose from here'}`;
+      jy.querySelector('.jc').innerHTML = any ? `<b>${hit.length}</b> of ${all.length} ${J.pick.o ? 'kinds shown here' : 'plants shown here'} ${hit.length === 1 ? 'fits' : 'fit'} your answers` : `<b>${all.length}</b> ${J.pick.o ? 'kinds shown here' : 'plants shown here'}`;
       const from = hit.length > n ? turn * n % hit.length : 0, part = hit.length > n ? Array.from({ length: n }, (_, i) => hit[(from + i) % hit.length]) : hit;
       jy.querySelector('.jr').innerHTML = any ? part.map(x => `<article>${pic(x.k)}<h4>${x.name}</h4>${x.small ? `<small>${x.small}</small>` : ''}<p>${x.text}</p>${x.more ? `<em>${x.more}</em>` : ''}</article>`).join('') : '';
       jy.querySelector('[data-more]').hidden = !any || hit.length <= n; jy.querySelector('[data-clear]').hidden = !any;
@@ -54,6 +55,7 @@ window.PLANTSAY={"date-palm":["Phoenix dactylifera","The palm of the Emirates. T
       else if ('a' in d) { const i = b.closest('fieldset').dataset.q; said[i] = said[i] === d.a ? '' : d.a; turn = 0; show() }
       else if ('more' in d) { turn++; show(); top(jy.querySelector('.jc')) }
       else if ('clear' in d) { said.fill(''); turn = 0; show(); top(jy.querySelector('.jq')) }
+      else if ('try' in d) { dlg.close(); document.body.style.overflow = ''; $('#try').scrollIntoView({ behavior: 'instant' }) }
       else if ('yours' in d) { dlg.close(); document.body.style.overflow = ''; $('#yours').scrollIntoView({ behavior: 'instant' }) }
     };
     show(); step(typeof at === 'number' ? at : 0); jy.focus({ preventScroll: true });
