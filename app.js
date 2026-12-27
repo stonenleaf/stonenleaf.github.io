@@ -1,7 +1,5 @@
 // Address of the picture service. It holds no keys and takes requests only from this page.
 const PICTURE_SERVICE = 'https://picture-r35hryj45a-el.a.run.app';
-// placing things by hand waits until lawns and paving also land exactly where they are put
-const PLACE_IT = false;
 const PHONE = '971504623427';
 
 const $ = s => document.querySelector(s), cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -505,7 +503,7 @@ const drawnBefore = new Map;
 function askPicture(place, look, cart, size, from = photo, put = null) { const start = place === 'in' ? '' : begun() || 'keep', items = art(cart), keep = from === photo ? marks : [], k = [place, start, look, JSON.stringify(items), from.length, from.slice(-60), JSON.stringify(keep), put ? JSON.stringify(put.list) : ''].join(); if (!drawnBefore.has(k)) { const job = newPicture(place, look, items, size, from, keep, start, put); drawnBefore.set(k, job); job.catch(() => drawnBefore.delete(k)) } return drawnBefore.get(k) }
 async function newPicture(place, look, items, size, photo, marks, start, put) {
   const mine = photo, d = await service('picture', { photo, place, look, items, size, marks, start, ...(put ? { put } : {}), ...(photo === window.photo_ && lensOf ? { lens: lensOf } : {}) }); const [a, z, b, y] = await Promise.all([d.picture, d.depth, mine, d.beforeDepth].map(pic)), W = 1024, H = Math.round(W * a.height / a.width), h = Math.round(600 * H / W);
-  return { full: d.picture, after: flat(a, W, H), before: flat(b, W, H), depth: flat(z, 600, h), beforeDepth: flat(y, 600, h), notes: d.notes || [], lens: photo === window.photo_ ? lensOf : 0, less: d.less || [], ...(put ? { cam: put.cam.found, put: put.list, beside: d.beside, lost: d.lost || [], measured: d.put } : {}) };
+  return { full: d.picture, after: flat(a, W, H), before: flat(b, W, H), depth: flat(z, 600, h), beforeDepth: flat(y, 600, h), notes: d.notes || [], lens: photo === window.photo_ ? lensOf : 0, less: d.less || [], ...(put ? { cam: put.cam.found, high: put.cam.h, put: put.list, beside: d.beside, lost: d.lost || [], measured: d.put } : {}) };
 }
 // What had to be smaller or stay out, because a door opens there or the visitor marked the space. The list and the price follow the picture.
 const lessOf = (cart, less) => { const c = { ...cart }; for (const { id, number } of less || []) if (c[id]) { if (number) c[id] = Math.min(c[id], number); else delete c[id] } return c };
@@ -541,17 +539,44 @@ function pencil(src) {
 }
 // the picture as it is shown now: before, finished, or at the hour chosen
 const shownNow = (d, bef) => bef.dataset.was ? [d.set.before, 'before'] : [d.now?.full || d.now?.after || d.set.full || d.set.after, d.now?.name || 'picture'];
+// what the visitor laid down is drawn exactly as laid, in the same metres, where the finished picture holds it
+const asPlaced = (p, set) => {
+  if (!p || !set.put || !set.high) return p; const [cx, cy] = p.camera, on = ([x, y]) => [cx + x, cy - y].map(v => Math.round(v * 100) / 100), r = new Map, kinds = { 'natural-lawn': 'lawn', 'porcelain-paving': 'paving', 'stone-path': 'paving', 'planting-bed-soil': 'bed', pool: 'pool', pond: 'pond' };
+  const within = ([a, b], c) => { let k = false; c.forEach(([u, v], i) => { const [e, f] = c[(i + 1) % c.length]; if ((v > b) !== (f > b) && a < (e - u) * (b - v) / (f - v) + u) k = !k }); return k };
+  // a single piece that stands where it was put is drawn there, at its true size
+  const done = new Set, single = q => {
+    const t = p.things.find(t => t.id === q.id), [x, y] = on([q.x, q.y]), s = t?.spots.filter(s => !done.has(s)).sort((a, b) => Math.hypot(a[0] - x, a[1] - y) - Math.hypot(b[0] - x, b[1] - y))[0]; if (!s || Math.hypot(s[0] - x, s[1] - y) > 1.5) return;
+    const [u, v] = s, k = t.marks.find(m => Math.hypot(m[0] - u, m[1] - v) < .3), a = q.turn * Math.PI / 180, w = Math.abs(q.w * Math.cos(a)) + Math.abs(q.d * Math.sin(a)), h = Math.abs(q.w * Math.sin(a)) + Math.abs(q.d * Math.cos(a)); done.add(s);
+    if (t.kind === 'tree' || t.kind === 'plant') [s[0], s[1]] = [x, y]; else s.splice(0, 5, x, y, q.w, q.d, -q.turn); if (k) [k[0], k[1]] = [x, y];
+    if (t.parts?.length) { // the parts of a set keep their order inside the outline of the set
+      const half = z => { const b = (z[4] || 0) * Math.PI / 180; return [(Math.abs(z[2] * Math.cos(b)) + Math.abs(z[3] * Math.sin(b))) / 2, (Math.abs(z[2] * Math.sin(b)) + Math.abs(z[3] * Math.cos(b))) / 2] }, e = t.parts.map(z => { const [i, j] = half(z); return [z[0] - i, z[1] - j, z[0] + i, z[1] + j] }), l = Math.min(...e.map(z => z[0])), o = Math.min(...e.map(z => z[1])), r = Math.max(...e.map(z => z[2])), b = Math.max(...e.map(z => z[3])), kx = w / (r - l), ky = h / (b - o);
+      t.parts = t.parts.map(z => { const flat = Math.abs(Math.sin((z[4] || 0) * Math.PI / 180)) < .7; return [x - w / 2 + (z[0] - l) * kx, y - h / 2 + (z[1] - o) * ky, z[2] * (flat ? kx : ky), z[3] * (flat ? ky : kx), ...z.slice(4)] });
+    }
+  };
+  set.put.forEach((q, i) => {
+    const m = set.measured?.[i]; if (!m) return; if (!p.inside && q.n === 1 && !q.ring && !q.wall && !q.lift && m.off != null && m.off <= .5) single(q); if (!(m.held >= .6)) return; const t = p.things.find(t => t.id === q.id);
+    if (q.id === 'rug') { if (t) { t.spots = [[...on([q.x, q.y]), q.w, q.d, -q.turn, 0]] } return }
+    if (kinds[q.id] && q.ring) r.set(q.id, [...(r.get(q.id) || []), q.ring.map(on)]);
+  });
+  for (const [id, rings] of r) {
+    p.ground = (p.ground.some(g => g.kind === 'gravel') ? p.ground.map(g => g.id === id ? { ...g, id: '', kind: 'gravel', label: '' } : g) : p.ground.filter(g => g.id !== id)).concat(rings.map(corners => ({ id, kind: kinds[id], label: N[id][2] || N[id][0], corners })));
+    const t = p.things.find(t => t.id === id); if (t) { t.marks = t.marks.map(m => rings.some(c => within(m, c)) ? m : [...rings[0].reduce((s, q) => [s[0] + q[0] / rings[0].length, s[1] + q[1] / rings[0].length], [0, 0]), m[2], m[3]]) }
+  }
+  return p;
+};
 // the plan from above, read from the finished picture when a drawing is saved, and kept with the design
 const planOf = d => {
   if (!d.set.full || !PICTURE_SERVICE) return null; const items = art(d.cart), k = JSON.stringify(items), kept = d.set.plans ||= {};
-  return kept[k] ||= service('plan', { photo: d.set.full, place: d.place, items, size: d.size, ...(d.set.lens ? { lens: d.set.lens } : {}), ...(d.set.cam ? { cam: d.set.cam } : {}) }).then(r => r.plan).catch(() => null).then(p => { if (p) kept[k].ready = 1; else delete kept[k]; return p });
+  return kept[k] ||= service('plan', { photo: d.set.full, place: d.place, items, size: d.size, ...(d.set.lens ? { lens: d.set.lens } : {}), ...(d.set.cam ? { cam: d.set.cam, high: d.set.high } : {}) }).then(r => asPlaced(r.plan, d.set)).catch(() => null).then(p => { if (p) kept[k].ready = 1; else delete kept[k]; return p });
 };
+// the part that makes the PDF is fetched when it is first needed
+const penReady = () => window.exportDrawing ? null : new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js?v=48'; s.onload = y; s.onerror = n; document.head.append(s) });
 // the design as a file for the team
 async function sendDrawing(b, d, say = b.nextElementSibling, host) {
   const was = b.textContent, job = planOf(d), kind = !d.set.full ? 'file' : d.set.plans?.[JSON.stringify(art(d.cart))]?.ready ? 'file' : 'plan', end = host ? waiting(host, kind) : waiting(say, kind, true); b.disabled = true; b.textContent = 'Drawing it up'; if (kind === 'plan') say.textContent = 'We draw your plan and add your pictures from dawn to night. ' + (d.place === 'in' ? 'About a minute.' : 'About two minutes.');
   try {
     const [plan, views] = await Promise.all([job, hoursFor(d)]);
-    if (!window.exportDrawing) await new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js?v=47'; s.onload = y; s.onerror = n; document.head.append(s) });
+    await penReady();
     const Q = quote(d.cart), file = await exportDrawing({ set: { ...d.set, plan, start: d.start }, names: Object.fromEntries(Object.keys(d.cart).filter(i => N[i]).map(i => [i, AREAS.includes(i) && N[i][2] || nameOf({ id: i })])), views: views.map(([t, p]) => [t, p.after]), title: d.place === 'in' ? 'Room layout' : 'Garden layout', facts: `${d.sample ? 'Sample garden' : 'From the visitor’s photo'}, about ${d.size} m²${d.set.put ? ', arranged by the visitor' : ''}. ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`, lines: [...grouped(Q, l => [[nameOf(l), l.id === 'setup' || !N[l.id][1] ? '' : amount(l.id, l.q), aed(l.sum)]], t => [[t]], (h, l) => [...h, ...l]).flat(), [`VAT, ${PRICES.vat}%`, '', aed(Q.vat)]], total: aed(Q.total),
       data: { format: 'stonenleaf-design-1', made: new Date().toISOString(), place: d.place === 'in' ? 'indoors' : 'outdoors', square_metres: d.size, currency: 'AED', items: Q.lines.map(l => ({ id: l.id, name: nameOf(l), group: KINDS[kindOf(l.id)], quantity: l.q, unit: N[l.id]?.[1] || 'job', price: l.unit, sum: l.sum })), net: Q.net, vat: Q.vat, total: Q.total, keep_clear: JSON.parse(d.marks || '[]'), ...(d.set.put ? { arranged: d.set.put } : {}), layout: plan } });
     const f = new File([file], 'stonenleaf-drawing.pdf', { type: 'application/pdf' });
@@ -636,7 +661,7 @@ $('#tput').onclick = async e => {
   const b = e.currentTarget, me = photo, at = place(), was = b.textContent; b.disabled = true; $('#tsorry').textContent = ''; b.textContent = 'Turning your photo into a drawing'; const end = waiting(b.parentNode, 'read', true);
   try {
     if (placeJob?.photo !== me || placeJob.at !== at) { placeJob = { photo: me, at, job: service('place', { photo: me, place: at, ...(lensOf ? { lens: lensOf } : {}) }) }; const j = placeJob; j.job.catch(() => { if (placeJob === j) placeJob = null }) }
-    const [space, src] = await Promise.all([placeJob.job, pic(me), window.placer ? 0 : part('drag.js', 47)]); if (photo !== me || place() !== at) return;
+    const [space, src] = await Promise.all([placeJob.job, pic(me), window.placer ? 0 : part('drag.js', 48)]); if (photo !== me || place() !== at) return;
     const cart = tryCart(); placer($('#put'), { picture: src, space, cart, inside: at === 'in', put: putFor(cart)?.list || [], marks, name: id => AREAS.includes(id) && N[id][2] || N[id][0].split(',')[0], amount, placed: id => !POTS[id] && !OUT.has(id) && !/^(drip-fixed|delivery|setup)/.test(id), done: (list, go) => { put = list.length ? { photo: me, at, cam: { found: space.found, h: space.h }, list } : null; tryIt(); if (go) $('#tryshow').onclick({ currentTarget: $('#tryshow') }) } });
   } catch (err) { $('#tsorry').textContent = sorry(err) } finally { end(); b.disabled = false; b.textContent = was; tryIt() }
 };
@@ -652,7 +677,7 @@ function tryIt() {
   $('#tot').textContent = Q.total ? aed(Q.total) : long() ? 'Pick your plants' : 'Tap to add'; $('#lines').innerHTML = Q.total ? linesHTML(Q) : ''; $('.sum details').hidden = !Q.total;
   $('#totn').textContent = !Q.total ? 'Every piece shows its price. Change any number.' : n0 ? 'Approximate, with VAT, delivery and set-up. Each plant comes potted and placed. The price follows your numbers, not the picture.' : 'Approximate, with VAT, delivery and set-up. The price follows your numbers and the picture shows the feel. ' + (fresh_ ? 'Taking out the old garden, waste removal, levelling, and new soil and feed for the lawn and beds are included. Concrete slabs, pergolas, sheds, community permits and trees over 8 m are priced at the site visit. Raised' : from === 'fresh' ? 'Levelling, and new soil and feed for the lawn and beds, are included. Raised' : photo && from !== 'fresh' ? 'Removing what is there now, raised' : 'Raised') + ' walls and lawn sprinklers are not included.';
   $('#tryw').hidden = !Q.total; $('#tryw').href = wa(`Hello stonenleaf, I ${n0 ? 'chose plants for my room' : 'made a garden'} on your page${n0 || !from ? '' : { fresh: ', starting afresh', scrap: ', scrapping the old garden and starting again', keep: ', adding to what I already have' }[from]}.\n\n${linesText(Q)}${photo ? '\n\nI will attach my drawing and pictures here.' : ''}`);
-  const b = $('#tryshow'), key = tryKey(cart), any = Object.keys(art(cart)).length > 0; b.hidden = !photo || !PICTURE_SERVICE || !any || key === shown; b.textContent = shown ? 'Show me the new one' : 'Show it on my photo'; $('#tryx').hidden = !any || n0 && !photo || !!photo && !PICTURE_SERVICE; $('#tput').hidden = !PLACE_IT || !photo || !PICTURE_SERVICE || !any; $('#tput').textContent = putFor(cart) ? 'Move what I placed' : 'Place it myself';
+  const b = $('#tryshow'), key = tryKey(cart), any = Object.keys(art(cart)).length > 0; b.hidden = !photo || !PICTURE_SERVICE || !any || key === shown; b.textContent = shown ? 'Show me the new one' : 'Show it on my photo'; $('#tryx').hidden = !any || n0 && !photo || !!photo && !PICTURE_SERVICE; $('#tput').hidden = !photo || !PICTURE_SERVICE || !any; $('#tput').textContent = putFor(cart) ? 'Move what I placed' : 'Place it myself';
 }
 $('#items').onclick = e => {
   const b = e.target.closest('button'); if (!b) return; const li = b.closest('li'), n = +b.closest('.g').dataset.n;

@@ -51,6 +51,17 @@ $('#cread').onclick = async e => {
   } catch (err) { csay.textContent = err instanceof TypeError || !err.message ? 'We could not read the photos just now. You can still tell us what is there.' : err.message }
   finally { end(); b.disabled = false; cbox.classList.remove('busy'); careShow() }
 };
+// the plan as a PDF: every line, the price by the month and by the year, and the photos
+$('#cdl').onclick = async e => {
+  const b = e.currentTarget, was = b.textContent, say = $('#csaid'), lines = careLines(care), money = v => (v < 0 ? '−' : '') + aed(Math.abs(v)); b.disabled = true; b.textContent = 'Drawing it up';
+  try {
+    await penReady(); const { rows, total } = careBill(lines, care.year), other = careBill(lines, !care.year).total, day = new Date();
+    const file = await exportDrawing({ title: 'The care plan', facts: `For a garden of about ${care.size} m². ${day.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`, lines: rows.map(([t, sum, q]) => [t, q, money(sum)]), total: aed(total),
+      care: { per: `Approximate total a ${care.year ? 'year' : 'month'}, with VAT`, other: care.year ? `Paid by the month instead: about ${aed(other)} a month.` : `Paid by the year instead, ${YEAR_LESS}% less: about ${aed(other)} a year.`, includes: [...document.querySelectorAll('#care .inc dl>div')].map(d => [d.querySelector('dt').textContent, d.querySelector('dd').textContent]), plants: care.plants.length ? care.plants.join(', ') + '.' : '', note: $('#cfine').textContent, photos: care.photos },
+      data: { format: 'stonenleaf-care-1', made: day.toISOString(), square_metres: care.size, visits_a_week: care.often, paid_by: care.year ? 'year' : 'month', currency: 'AED', ...Object.fromEntries(Object.keys(COUNT).map(k => [k, care[k]])), has: care.things, plants: care.plants, lines: rows.map(([t, sum, q]) => ({ name: t, quantity: q, sum })), total } });
+    save(file, 'stonenleaf-care-plan.pdf'); say.textContent = SAVED;
+  } catch { say.textContent = 'The care plan would not download just now. Please try again.' } finally { b.disabled = false; b.textContent = was }
+};
 slid = slider(csize, () => { care.size = +csize.value; careShow() });
 $('#chave').onchange = e => { care.things = [...document.querySelectorAll('[name=have]:checked')].map(b => b.value); careShow() };
 $('#ccount').onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.closest('li').dataset.k, [, , s, most] = COUNT[k]; care[k] = cl(care[k] + (b.textContent === '+' ? s : -s), 0, most); careShow() };

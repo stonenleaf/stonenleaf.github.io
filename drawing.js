@@ -1,6 +1,6 @@
-// Export my drawing: a PDF made in the browser. Layout from above, drawing with the reference picture, dawn to night, item list.
-window.exportDrawing = async ({ set, views = [], title, facts, lines, total, data, names = {} }) => {
-  const W = 2339, H = 1654, M = 110, INK = '#050505', GREEN = '#0B8E36', GREY = '#5c5d57', pages = [], plan = set.plan?.v >= 2 ? set.plan : null, count = (plan ? 4 : 2) + (views.length ? 1 : 0);
+// Export my drawing or my care plan: a PDF made in the browser. Layout from above, drawing with the reference picture, dawn to night, item list.
+window.exportDrawing = async ({ set, views = [], title, facts, lines, total, data, names = {}, care = null }) => {
+  const W = 2339, H = 1654, M = 110, INK = '#050505', GREEN = '#0B8E36', GREY = '#5c5d57', pages = [], plan = set?.plan?.v >= 2 ? set.plan : null, count = care ? 1 + (care.photos.length ? 1 : 0) : (plan ? 4 : 2) + (views.length ? 1 : 0);
   const image = src => new Promise(r => { const i = new Image; i.onload = () => r(i); i.onerror = () => r(null); i.src = src }), logo = await image('img/logo.webp');
   await Promise.all(['400', '600', '800'].map(w => document.fonts?.load(`${w} 30px NS`))).catch(() => 0);
   const page = name => {
@@ -11,6 +11,21 @@ window.exportDrawing = async ({ set, views = [], title, facts, lines, total, dat
     x.say(name, M, 140, 74, 800, GREEN); x.say(facts, M, 196, 28, 400, GREY);
     x.fillStyle = INK; x.fillRect(M, H - 104, W - 2 * M, 1.5); x.say('stonenleaf LANDSCAPING   +971 50 462 3427   snl@lexzander.com', M, H - 58, 24, 600); x.say(`${pages.length} of ${count}`, W - M, H - 58, 24, 600, INK, 'right'); return x;
   };
+  if (care) { // the care plan: every line with its price and what is included, then the visitor's photos
+    const x = page(title), cw = (W - 2 * M) * .56, step = Math.min(62, (H - 640) / (lines.length + 1)); let y = 310;
+    for (const [a, b, c] of lines) { const size = Math.min(30, step * .54); x.fillStyle = '#0002'; x.fillRect(M, y + step * .32, cw, 1.5); x.say(a, M, y, size, 600); x.say(b, M + cw * .78, y, size, 400, GREY, 'right'); x.say(c, M + cw, y, size, 600, INK, 'right'); y += step }
+    y += 34; x.say(care.per, M, y, 36, 800); x.say(total, M + cw, y, 36, 800, INK, 'right'); x.say(care.other, M, y + 52, 26, 400, GREY);
+    const nx = M + cw + 110, nw = W - M - nx; let ny = 310; x.say('Every plan includes', nx, ny, 34, 800, GREEN); ny += 62;
+    for (const [t, d] of care.includes) { x.say(t, nx, ny, 28, 700); ny = x.wrap(d, nx, ny + 40, 25, nw, GREY) + 22 }
+    if (care.plants) { x.say('What grows there', nx, ny + 10, 28, 700); ny = x.wrap(care.plants, nx, ny + 50, 25, nw, GREY) + 22 } x.wrap(care.note, nx, ny + 10, 22, nw, GREY);
+    const seen = (await Promise.all(care.photos.map(image))).filter(Boolean), n = seen.length;
+    if (n) {
+      const v = page('Your garden'), gap = 28, bh = H - 420; let best = [0, 1]; // as many beside each other as makes them largest
+      for (let per = 1; per <= n; per++) { const rows = Math.ceil(n / per), w = (W - 2 * M - (per - 1) * gap) / per, h = (bh - (rows - 1) * gap) / rows, area = seen.reduce((s, i) => { const k = Math.min(w / i.width, h / i.height); return s + i.width * i.height * k * k }, 0); if (area > best[0]) best = [area, per, w, h] }
+      const [, per, w, h] = best; seen.forEach((im, i) => { const k = Math.min(w / im.width, h / im.height); v.drawImage(im, M + (i % per) * (w + gap), 260 + (i / per | 0) * (h + gap), im.width * k, im.height * k) });
+    }
+    return new Blob([pdf(pages, data)], { type: 'application/pdf' });
+  }
   if (plan) { above(page(title), plan); pinned(page('Where everything goes'), plan, set.after, data?.keep_clear) }
   const x = page(plan ? 'Drawing and reference picture' : title), a = set.after, gap = 40, top = 260, tall = H - 400, side = (W - 2 * M - gap) * .34;
   const put = (src, px, py, w, h, label) => { const k = Math.min(w / src.width, (h - 46) / src.height), iw = src.width * k, ih = src.height * k; x.drawImage(src, px, py, iw, ih); x.strokeStyle = '#0003'; x.lineWidth = 2; x.strokeRect(px, py, iw, ih); x.say(label, px, py + ih + 38, 26, 600); return iw };
