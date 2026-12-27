@@ -101,6 +101,8 @@ const G = [
   ['Midday', 'midday', 'Still above, busy below.', [['Form', 'A fountain, a pond or a wall of falling water. We draw it to suit your garden.'], ['Shell', 'It all rests on a watertight shell. Get that right, and the rest can be beautiful.'], ['Flow', 'A pump lifts the same water again and again. The sound of it falling is your reward.'], ['Clarity', 'Filters catch the dust. Water lilies shade the surface, which helps keep algae down.']], 'Fountains and ponds', 'How moving water is shaped, sealed and kept clear.', 'See the water'],
   ['Dusk', 'sunset', 'Made for long evenings.', [['Setting', 'Placed for the view, the breeze and the short walk from the kitchen.'], ['Shade', 'The sun moves, so we plan the shade. Your seat stays cooler when it matters.'], ['Barbecue', 'Counter space, storage and lighting, all built in. The cook never misses the party.'], ['Hidden lines', 'Power and water belong under the paving. The best cables are the ones you never see.']], 'Outdoor kitchens and seating', 'Where to sit, how it stays shaded, and what is built into the barbecue.', 'See the kitchen'],
   ['Night', 'night', 'Light only where it matters.', [['Layers', 'Low for the steps. Up into the palms. Close to the wall, to bring out the stone.'], ['Energy', 'Energy-efficient lights, for more glow and less power.'], ['Control', 'Smart lighting, so the garden is ready for the evening when you are.'], ['Sound', 'Music and light, planned as one, so the mood arrives all at once.']], 'Garden lighting', 'Light for steps, palms and walls, with smart control and sound.', 'See the lighting']];
+// which step of its journey each note opens (gardens.js)
+const INTO = { dawn: [5, 2, 1, 4], morning: [3, 4, 5, 6], midday: [2, 3, 4, 5], sunset: [1, 2, 3, 5], night: [2, 'keep', 6, 7] }; let steps5;
 const rail = $('#rail'), dlg = $('#dlg'); let moved = 0, down = null;
 rail.innerHTML = G.map((g, i) => `<button class="look" data-i="${i}" aria-label="${g[0]}. ${g[4]}. ${g[5]} ${g[6]}"><img src="img/g-${g[1]}.webp" alt="" loading="lazy" draggable="false"><b>${g[0]}</b><span class="lk"><strong>${g[4]}</strong><em>${g[5]}</em><i>${g[6]}<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 10h13M11 5l5 5-5 5"/></svg></i></span></button>`).join('');
 rail.addEventListener('pointerdown', e => { moved = 0; if (e.pointerType === 'mouse') down = [e.clientX, rail.scrollLeft] });
@@ -108,8 +110,14 @@ addEventListener('pointermove', e => { if (!down) return; moved = e.clientX - do
 addEventListener('pointerup', () => { down = null; rail.classList.remove('drag') });
 rail.addEventListener('click', e => {
   const b = e.target.closest('.look'); if (!b || Math.abs(moved) > 6) return; const g = G[b.dataset.i];
-  dlg.innerHTML = `<button class="x" aria-label="Close"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m4 4 12 12M16 4 4 16"/></svg></button><div class="dv"><img src="img/g-${g[1]}.webp" alt="The garden at ${g[0].toLowerCase()}"><div class="dt"><h2>${g[0]}</h2><p class="lead"><strong>${g[4]}.</strong> ${g[2]}</p><dl>${g[3].map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join('')}</dl></div></div>`;
+  dlg.innerHTML = `<button class="x" aria-label="Close"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m4 4 12 12M16 4 4 16"/></svg></button><div class="dv"><img src="img/g-${g[1]}.webp" alt="The garden at ${g[0].toLowerCase()}"><div class="dt"><h2>${g[0]}</h2><p class="lead"><strong>${g[4]}.</strong> ${g[2]}</p><dl>${g[3].map((r, k) => `<div data-s="${INTO[g[1]][k]}"><dt><button>${r[0]}<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M3 10h13M11 5l5 5-5 5"/></svg></button></dt><dd>${r[1]}</dd></div>`).join('')}</dl><button class="go k jgo">See how we do it, step by step</button></div></div>`;
   dlg.showModal(); document.body.style.overflow = 'hidden'; dlg.querySelector('.x').onclick = () => dlg.close();
+  dlg.querySelector('.dt').onclick = async e => {
+    const to = e.target.closest('[data-s], .jgo'); if (!to) return;
+    try { if (!window.journey) await (steps5 ||= part('gardens.js', 55)) } catch { steps5 = null; return }
+    if (dlg.open && to.isConnected) journey(g[1], g[0], to.dataset.s === 'keep' ? 'keep' : to.dataset.s ? +to.dataset.s : null, to.closest('.jgo') || to.querySelector('button'));
+  };
+  if (!window.journey) (steps5 ||= part('gardens.js', 55)).catch(() => steps5 = null);
 });
 dlg.addEventListener('close', () => document.body.style.overflow = ''); // a click on the blurred page around the card closes it
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close() });
@@ -603,7 +611,7 @@ const planOf = d => {
   return kept[k] ||= service('plan', { photo: d.set.full, place: d.place, items, size: d.size, ...(d.set.lens ? { lens: d.set.lens } : {}), ...(d.set.cam ? { cam: d.set.cam, high: d.set.high } : {}) }).then(r => asPlaced(r.plan, d.set)).catch(() => null).then(p => { if (p) kept[k].ready = 1; else delete kept[k]; return p });
 };
 // the part that makes the PDF is fetched when it is first needed
-const penReady = () => window.exportDrawing ? null : new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js?v=54'; s.onload = y; s.onerror = n; document.head.append(s) });
+const penReady = () => window.exportDrawing ? null : new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js?v=55'; s.onload = y; s.onerror = n; document.head.append(s) });
 // the design as a file for the team
 async function sendDrawing(b, d, say = b.nextElementSibling, host) {
   const was = b.textContent, job = planOf(d), kind = !d.set.full ? 'file' : d.set.plans?.[JSON.stringify(art(d.cart))]?.ready ? 'file' : 'plan', end = host ? waiting(host, kind) : waiting(say, kind, true); b.disabled = true; b.textContent = 'Drawing it up'; if (kind === 'plan') say.textContent = 'We draw your plan and add your pictures from dawn to night. ' + (d.place === 'in' ? 'About a minute.' : 'About two minutes.');
@@ -697,7 +705,7 @@ $('#tput').onclick = async e => {
   const b = e.currentTarget, me = photo, at = place(), was = b.textContent; b.disabled = true; $('#tsorry').textContent = ''; b.textContent = 'Turning your photo into a drawing'; const end = waiting(b.parentNode, 'read', true);
   try {
     if (placeJob?.photo !== me || placeJob.at !== at) { placeJob = { photo: me, at, job: service('place', { photo: me, place: at, ...(lensOf ? { lens: lensOf } : {}) }) }; const j = placeJob; j.job.catch(() => { if (placeJob === j) placeJob = null }) }
-    const [space, src] = await Promise.all([placeJob.job, pic(me), window.placer ? 0 : part('drag.js', 54)]); if (photo !== me || place() !== at) return;
+    const [space, src] = await Promise.all([placeJob.job, pic(me), window.placer ? 0 : part('drag.js', 55)]); if (photo !== me || place() !== at) return;
     const cart = tryCart(); placer($('#put'), { picture: src, space, cart, inside: at === 'in', put: putFor(cart)?.list || [], marks, name: id => AREAS.includes(id) && N[id][2] || N[id][0].split(',')[0], amount, placed: id => !POTS[id] && !OUT.has(id) && !/^(drip-fixed|delivery|setup)/.test(id), done: (list, go) => { put = list.length ? { photo: me, at, cam: { found: space.found, h: space.h }, list, doors: space.doors || [] } : null; tryIt(); if (go) $('#tryshow').onclick({ currentTarget: $('#tryshow') }) } });
   } catch (err) { $('#tsorry').textContent = sorry(err) } finally { end(); b.disabled = false; b.textContent = was; tryIt() }
 };
