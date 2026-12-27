@@ -1,6 +1,6 @@
 // Export my drawing or my care plan: a PDF made in the browser. Layout from above, drawing with the reference picture, dawn to night, item list.
-window.exportDrawing = async ({ set, views = [], title, facts, lines, total, data, names = {}, care = null }) => {
-  const W = 2339, H = 1654, M = 110, INK = '#050505', GREEN = '#0B8E36', GREY = '#5c5d57', pages = [], plan = set?.plan?.v >= 2 ? set.plan : null, count = care ? 1 + (care.photos.length ? 1 : 0) : (plan ? 4 : 2) + (views.length ? 1 : 0);
+window.exportDrawing = async ({ set, views = [], title, facts, lines, total, data, names = {}, care = null, more = [], coloured = [] }) => {
+  const W = 2339, H = 1654, M = 110, INK = '#050505', GREEN = '#0B8E36', GREY = '#5c5d57', pages = [], plan = set?.plan?.v >= 2 ? set.plan : null, count = care ? 1 + (care.photos.length ? 1 : 0) : (plan ? 4 : 2) + (views.length ? 1 : 0) + coloured.length;
   const image = src => new Promise(r => { const i = new Image; i.onload = () => r(i); i.onerror = () => r(null); i.src = src }), logo = await image('img/logo.webp');
   await Promise.all(['400', '600', '800'].map(w => document.fonts?.load(`${w} 30px NS`))).catch(() => 0);
   const page = name => {
@@ -36,9 +36,18 @@ window.exportDrawing = async ({ set, views = [], title, facts, lines, total, dat
     const v = page('From dawn to night'), n = views.length, ratio = a.height / a.width, rows = ratio < 1 && n > 3 ? 2 : 1, per = Math.ceil(n / rows), w = (W - 2 * M - (per - 1) * 24) / per, h = Math.min(w * ratio, (H - 420 - (rows - 1) * 80) / rows), k = h / ratio;
     views.forEach(([t, c], i) => { const px = M + (i % per) * (w + 24), py = 260 + (i / per | 0) * (h + 80); v.drawImage(c, px, py, k, h); v.say(t, px, py + h + 40, 26, 600) });
   }
-  const y = page('Item list'), rows = lines.length > 19 ? 2 : 1, cw = rows === 2 ? (W - 2 * M - 90) / 2 : (W - 2 * M) * .58, per = rows === 2 ? Math.ceil(lines.length / 2) + (lines[Math.ceil(lines.length / 2) - 1].length === 1) : lines.length, step = Math.min(58, (H - 560) / (per + 1));
-  lines.forEach((l, i) => { const px = M + Math.floor(i / per) * (cw + 90), py = 300 + (i % per) * step, size = Math.min(27, step * .56); if (l.length === 1) { y.say(l[0], px, py, size * 1.02, 800, GREEN); return } y.fillStyle = '#0002'; y.fillRect(px, py + step * .32, cw, 1.5); y.say(l[0], px, py, size, 600); y.say(l[1], px + cw * .8, py, size, 400, GREY, 'right'); y.say(l[2], px + cw, py, size, 600, INK, 'right') });
-  const ty = 300 + per * step + 40; const tx = rows === 2 ? M + cw + 90 : M; y.say('Approximate total, with VAT', tx, ty, 34, 800); y.say(total, tx + cw, ty, 34, 800, INK, 'right');
+  // what is over the budget, and what would still fit it: the clear picture, the same with its colours, and the prices
+  for (const q of coloured) {
+    const v = page(q.title), lw = 560, w = (W - 2 * M - lw - 90 - gap) / 2, h = H - 480, lx = W - M - lw, one = (src, px, label) => { const k = Math.min(w / src.width, h / src.height); v.drawImage(src, px, 270, src.width * k, src.height * k); v.say(label, px, 270 + src.height * k + 42, 26, 600); return src.width * k };
+    const wide = one(set.after, M, 'Your picture'); one(q.picture, M + wide + gap, 'The same, marked'); let ry = 300; const step = Math.min(84, (H - 760) / q.rows.length), size = Math.min(27, step * .36);
+    v.fillStyle = q.colour; v.beginPath(); v.roundRect(lx, ry - 26, 30, 30, 8); v.fill(); v.say(q.title, lx + 46, ry, 32, 800); ry += 64;
+    for (const [a, b, c] of q.rows) { v.say(c, lx + lw, ry, size, 600, INK, 'right'); v.font = `600 ${size}px NS,Avenir,sans-serif`; v.say(a, lx, ry, size * Math.min(1, (lw - 170) / v.measureText(a).width), 600); if (b) v.say(b, lx, ry + size * 1.25, size * .85, 400, GREY); v.fillStyle = '#0002'; v.fillRect(lx, ry + step * .5, lw, 1.5); ry += step }
+    ry += 16; v.say(q.sum[0], lx, ry, 29, 800); v.say(q.sum[1], lx + lw, ry, 29, 800, INK, 'right'); v.wrap(q.note, lx, ry + 60, 24, lw, GREY);
+  }
+  // a heading has one or two parts, a row three, and a fourth when it has a colour; the total is a row of its own
+  const y = page('Item list'), all = [...lines, ['Approximate total, with VAT', '', total, 'T'], ...more], rows = all.length > 20 ? 2 : 1, cw = rows === 2 ? (W - 2 * M - 90) / 2 : (W - 2 * M) * .58, half = Math.ceil(all.length / 2), per = rows === 2 ? half + (all[half - 1].length < 3) : all.length, step = Math.min(58, (H - 560) / (per + 1));
+  all.forEach((l, i) => { const px = M + Math.floor(i / per) * (cw + 90), py = 300 + (i % per) * step, size = Math.min(27, step * .56), big = l[3] === 'T', hue = big ? 0 : l[3]; if (l.length < 3) { y.say(l[0], px, py, size * 1.02, 800, l[1] || GREEN); return } if (hue) { y.fillStyle = hue + '22'; y.fillRect(px - 12, py - step * .68, cw + 24, step); y.fillStyle = hue; y.fillRect(px - 18, py - step * .68, 6, step) } y.fillStyle = big ? INK : '#0002'; y.fillRect(px, py + step * .32, cw, big ? 3 : 1.5); const s = big ? size * 1.15 : size, w = big ? 800 : 600; y.say(l[0], px, py, s, w); y.say(l[1], px + cw * .8, py, size, 400, GREY, 'right'); y.say(l[2], px + cw, py, s, w, INK, 'right') });
+  const ty = 300 + per * step - 20;
   const nx = rows === 2 ? M : M + cw + 90, nw = W - M - nx; let ny = rows === 2 ? ty + 70 : 300;
   const notes = (set.notes || []).map(n => n.replace(/\s+([.,;:])/g, '$1').replace(/([.!?]\s+|^\s*)([a-z])/g, (_, a, b) => a + b.toUpperCase())); if (notes.length) { y.say('How it is arranged', nx, ny, rows === 1 ? 32 : 26, 800); ny += rows === 1 ? 56 : 40; for (const n of notes) if (ny < H - 170) ny = y.wrap(n, nx, ny, rows === 2 ? 20 : 25, nw, GREY) + 14 }
   return new Blob([pdf(pages, data)], { type: 'application/pdf' });

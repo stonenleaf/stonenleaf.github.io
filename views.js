@@ -31,26 +31,48 @@ function later(d, scene, drawing) {
     const [p, z] = await Promise.all([pic(a.picture), pic(a.depth)]), w = s.after.width, h = s.after.height; return { full: a.picture, after: flat(p, w, h), depth: flat(z, s.depth.width, s.depth.height) };
   })().catch(e => { delete s.jobs[scene]; throw e });
 }
+// The colours: orange is over the budget, blue would still fit it. Each thing gets a soft box and its name on the picture.
+const MARKS = { over: '#D9822B', more: '#1F6FD1' };
+function paintMarks(img, spots, colour) {
+  const c = document.createElement('canvas'), W = c.width = img.width, H = c.height = img.height, x = c.getContext('2d'), u = Math.min(W, H) / 1000, put = [], named = new Set; x.drawImage(img, 0, 0);
+  const at = spots.map(({ id, box: [a, b, e, f] }) => ({ id, x: a * W, y: b * H, w: (e - a) * W, h: (f - b) * H })).sort((a, b) => b.w * b.h - a.w * a.h);
+  for (const q of at) { const p = 6 * u, l = Math.max(3 * u, q.x - p), t = Math.max(3 * u, q.y - p), w = Math.min(W - 3 * u, q.x + q.w + p) - l, h = Math.min(H - 3 * u, q.y + q.h + p) - t; x.beginPath(); x.roundRect(l, t, w, h, Math.min(18 * u, w / 3, h / 3)); x.fillStyle = colour + (q.w * q.h > W * H * .2 ? '26' : '3d'); x.fill(); x.lineWidth = 9 * u; x.strokeStyle = '#ffffffd0'; x.stroke(); x.lineWidth = 5 * u; x.strokeStyle = colour; x.stroke() }
+  x.font = `700 ${30 * u}px NS,Avenir,sans-serif`; x.textBaseline = 'middle';
+  for (const q of at) { if (named.has(q.id)) continue; named.add(q.id); const t = (N[q.id][2] || N[q.id][0].split(',')[0]).replace(/^./, c => c.toUpperCase()), w = x.measureText(t).width + 28 * u, h = 46 * u, l = Math.min(W - w - 6 * u, Math.max(6 * u, q.x + q.w / 2 - w / 2)); let y = Math.max(6 * u, q.y - h / 2); for (let i = 0; i < 40 && put.some(o => l < o[0] + o[2] && o[0] < l + w && y < o[1] + h + 4 * u && o[1] < y + h + 4 * u); i++) y = y + h * 2 > H ? 6 * u : y + h * .5; put.push([l, y, w]); x.beginPath(); x.roundRect(l, y, w, h, 10 * u); x.fillStyle = colour; x.fill(); x.lineWidth = 2 * u; x.strokeStyle = '#fff'; x.stroke(); x.fillStyle = '#fff'; x.fillText(t, l + 14 * u, y + h / 2 + 2 * u) }
+  return c;
+}
+const markOf = (d, kind) => kind + JSON.stringify([d.cart, kind === 'over' ? d.over?.cart : d.extra]), madeOf = (d, kind) => d.set.jobs?.[markOf(d, kind)];
+// The coloured picture. What is over the budget is only found in the picture there is; the suggestions are drawn into it, which makes a new one.
+function marked(d, kind) {
+  const s = d.set, k = markOf(d, kind); s.jobs ||= {}; if (!s.full) return Promise.reject(Error(''));
+  return s.jobs[k] ||= (async () => {
+    const a = kind === 'over' ? await service('find', { photo: s.full, items: d.over.cart, place: d.place }) : await service('add', { photo: s.full, items: art(d.cart), add: d.extra, place: d.place }); if (kind === 'over' && !a.spots?.length) throw Error('We could not mark the picture just now. The list shows what is over.');
+    const [p, z] = await Promise.all([pic(a.picture || s.full), a.depth ? pic(a.depth) : null]), c = paintMarks(p, (a.spots || []).filter(q => N[q.id]), MARKS[kind]); return { full: c.toDataURL('image/jpeg', .9), after: flat(c, s.after.width, s.after.height), ...(z ? { depth: flat(z, s.depth.width, s.depth.height) } : {}) };
+  })().catch(e => { delete s.jobs[k]; throw e });
+}
 async function viewOf(d, key) {
+  if (MARKS[key]) return marked(d, key);
   const s = d.set; if (key === 'morning') return { full: s.full, after: s.after }; if (key === 'midday') return { after: hourOf(s, null, key) }; if (key.startsWith('year')) return later(d, key);
   const n = await later(d, 'night'); return key === 'night' ? n : { after: hourOf({ ...s, inside: d.place === 'in' }, n.after, key) };
 }
 // the row of hours and years under a finished picture
 function viewer({ bar, get, space, wait, tag, bef, img }) {
-  bar.innerHTML = `<div class="vs" role="group" aria-label="Time of day">${HOURS.map(h => `<button type="button" data-v="${h}">${title(h)}</button>`).join('')}</div><div class="vs yr" role="group" aria-label="As it grows"><button type="button" data-v="morning">Today</button>${YEARS.map(([k, t]) => `<button type="button" data-v="${k}">${t}</button>`).join('')}</div><p class="fine" role="status"></p>`;
-  const say = bar.lastElementChild, all = [...bar.querySelectorAll('button')]; let busy = false;
-  const mark = v => all.forEach(b => press(b, b.dataset.v === v || b.parentNode.classList.contains('yr') && b.dataset.v === 'morning' && !v.startsWith('year')));
-  const reset = d => { bar.hidden = !d; if (!d) return; d.now = { full: d.set.full, after: d.set.after, name: 'picture' }; mark('morning'); bar.children[1].hidden = d.place === 'in' || !d.set.full; say.textContent = d.set.full ? 'Dusk to dawn takes about a minute and counts as one of your 18 pictures a month.' + (d.place === 'in' ? '' : ' So does each year ahead.') : '' };
+  bar.innerHTML = `<div class="vs" role="group" aria-label="Time of day">${HOURS.map(h => `<button type="button" data-v="${h}">${title(h)}</button>`).join('')}</div><div class="vs yr" role="group" aria-label="As it grows"><button type="button" data-v="morning">Today</button>${YEARS.map(([k, t]) => `<button type="button" data-v="${k}">${t}</button>`).join('')}</div><div class="vs mks" role="group" aria-label="Your budget in the picture" hidden><button type="button" data-v="morning">Clear photo</button><button type="button" data-v="over">Over budget</button><button type="button" data-v="more">Suggestions</button></div><p class="fine" role="status"></p>`;
+  const host = wait.parentNode, say = bar.lastElementChild, all = [...bar.querySelectorAll('button')]; let busy = false;
+  const mark = v => all.forEach(b => press(b, b.dataset.v === v || b.parentNode.classList.contains('yr') && b.dataset.v === 'morning' && !v.startsWith('year') || b.parentNode.classList.contains('mks') && b.dataset.v === 'morning' && !MARKS[v]));
+  const reset = d => { host.classList.remove('coloured'); bar.hidden = !d; if (!d) return; d.now = { full: d.set.full, after: d.set.after, name: 'picture' }; mark('morning'); bar.children[1].hidden = d.place === 'in' || !d.set.full; say.textContent = d.set.full ? 'Dusk to dawn takes about a minute and counts as one of your 18 pictures a month.' + (d.place === 'in' ? '' : ' So does each year ahead.') : '' };
   bar.onclick = async e => {
-    const v = e.target.dataset.v, d = get(); if (!v || !d || busy) return; busy = true; all.forEach(b => b.disabled = true); const told = say.textContent, old = d.now, ready = v === 'morning' || v === 'midday' || d.set.night || d.set.jobs?.[v.startsWith('year') ? v : 'night'];
-    if (!ready) { wait.dataset.k = 'again'; wait.hidden = false; tag(v.startsWith('year') ? 'Letting it grow' : 'Waiting for the evening'); say.textContent = 'This takes about a minute.' }
+    const v = e.target.dataset.v, d = get(); if (!v || !d || busy) return; busy = true; all.forEach(b => b.disabled = true); const told = say.textContent, old = d.now, ready = v === 'morning' || v === 'midday' || d.set.night || (MARKS[v] ? madeOf(d, v) : d.set.jobs?.[v.startsWith('year') ? v : 'night']);
+    if (!ready) { wait.dataset.k = v === 'over' ? 'find' : v === 'more' ? 'add' : 'again'; wait.hidden = false; tag(v === 'over' ? 'Marking what is over your budget' : v === 'more' ? 'Drawing the suggestions' : v.startsWith('year') ? 'Letting it grow' : 'Waiting for the evening'); say.textContent = v === 'over' ? 'This takes a few seconds.' : 'This takes about a minute.' }
     try {
-      const n = await viewOf(d, v); if (get() !== d) return; const s = d.set; d.now = { ...n, name: v }; mark(v); turnTo(bef, false);
+      const n = await viewOf(d, v); if (get() !== d) return; const s = d.set; d.now = { ...n, name: v }; mark(v); turnTo(bef, false); host.classList.toggle('coloured', !!MARKS[v]); if (v === 'more' && $('#seemore')) $('#seemore').nextElementSibling.textContent = 'They are in blue in your photo.';
       if (space()) { space().show({ after: old.after, evening: n.after, depth: n.depth || s.depth, before: s.before, beforeDepth: s.beforeDepth }) } else img.src = n.after.toDataURL('image/jpeg', .9);
-      tag(v === 'morning' ? 'Drag to look around' : title(v.replace('year1', 'in 1 year').replace('year3', 'in 3 years'))); say.textContent = told;
+      tag(v === 'morning' ? 'Drag to look around' : v === 'over' ? 'Over your budget' : v === 'more' ? 'Suggested, in blue' : title(v.replace('year1', 'in 1 year').replace('year3', 'in 3 years'))); say.textContent = told;
     } catch (err) { if (get() === d) { tag('Drag to look around'); say.textContent = sorry(err) } }
     finally { busy = false; all.forEach(b => b.disabled = false); wait.hidden = true }
   };
+  // the row for the colours: only what this design has
+  reset.marks = d => { const row = bar.children[2], [, o, m] = row.children, has = d && !!d.set.full, k = has ? markOf(d, 'over') + markOf(d, 'more') : ''; o.hidden = !has || !d.over; m.hidden = !has || !Object.keys(d.extra || {}).length; row.hidden = o.hidden && m.hidden; if (has && d.over && !madeOf(d, 'over')) marked(d, 'over').catch(() => { }); if (row.dataset.k !== k) { row.dataset.k = k; const on = bar.querySelector('.mks [aria-pressed=true]'); if (on && on.dataset.v !== 'morning' && !busy && has) row.children[0].click() } };
   return reset;
 }
 
@@ -74,7 +96,7 @@ function openSend(name, href, get) {
     if (!await sendDrawing(all, d)) return; const told = say.textContent; say.textContent = 'Putting the link in your message.'; const link = await keepDrawing(d.file); ready(link);
     say.textContent = link ? told.replace(SAVED, 'Ready. Your copy is in your downloads.') : told; all.classList.remove('dark'); a.classList.add('dark');
   });
-  each.onclick = () => step(each, async () => { say.textContent = 'Preparing your pictures.'; const end = waiting(say, d.set.full && !d.set.jobs?.night ? 'again' : 'file', true); for (const [k, p] of [['before', { after: d.set.before }], ...await hoursFor(d)]) { save(await blobOf(p.full || p.after), `stonenleaf-${k.toLowerCase().replaceAll(' ', '-')}.jpg`); await new Promise(r => setTimeout(r, 700)) } end(); say.textContent = SAVED });
+  each.onclick = () => step(each, async () => { say.textContent = 'Preparing your pictures.'; const end = waiting(say, d.set.full && !d.set.jobs?.night ? 'again' : 'file', true); for (const [k, p] of [['before', { after: d.set.before }], ...await hoursFor(d), ...(await Promise.all(['over', 'more'].filter(k => madeOf(d, k)).map(k => madeOf(d, k).then(p => [k === 'over' ? 'Over budget' : 'Suggestions', p], () => null)))).filter(Boolean)]) { save(await blobOf(p.full || p.after), `stonenleaf-${k.toLowerCase().replaceAll(' ', '-')}.jpg`); await new Promise(r => setTimeout(r, 700)) } end(); say.textContent = SAVED });
   sendBox.showModal(); document.body.style.overflow = 'hidden';
 }
 // every picture of a design: the five hours if the night can be made, and the years already looked at
