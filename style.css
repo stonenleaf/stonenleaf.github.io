@@ -275,3 +275,4 @@ form:not([data-start=keep]) .stays{display:none}
 /* three buttons on the photo, always inside it and all of one size */
 .pb.mkbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:420px}.pb.mkbar button{min-width:0;width:100%;margin:0;padding:10px 4px;text-align:center}[data-marking]>.tag{display:none}
 @media(max-width:340px){.bi button{font-size:15px}.bi span{font-size:13px;overflow-wrap:anywhere}.hrs button,.vs button{font-size:13px;padding-left:2px;padding-right:2px}}
+@media(max-width:340px){.bi b{font-size:19px}}
