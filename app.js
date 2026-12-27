@@ -48,9 +48,12 @@ function quote(cart) {
 const nameOf = l => l.id === 'setup' ? 'Delivery and set-up' : N[l.id][0];
 const qtyOf = l => l.id === 'setup' || !N[l.id][1] ? '' : PRICES[l.id + '-fixed'] ? `about ${l.q} m²` : UNIT[N[l.id][1]] ? `${amount(l.id, l.q)} at ${aed(l.unit)} per ${N[l.id][1]}` : `${l.q} at ${aed(l.unit)} each`;
 const grouped = (Q, line, head, join = (h, l) => h + l) => { const many = new Set(Q.lines.map(l => kindOf(l.id))).size > 2; let was = -1; return Q.lines.map(l => { const k = kindOf(l.id), h = many && k !== was ? head(KINDS[k]) : ''; was = k; return join(h, line(l)) }) };
-const linesHTML = Q => grouped(Q, l => `<div class="ln"><span>${nameOf(l)}</span><b>${aed(l.sum)}</b>${qtyOf(l) ? `<small>${qtyOf(l)}</small>` : ''}</div>`, t => `<p class="kd">${t}</p>`).join('') +
+const rowsOf = cart => quote(cart).lines.filter(l => l.id !== 'setup'), lineHTML = l => `<div class="ln"><span>${nameOf(l)}</span><b>${aed(l.sum)}</b>${qtyOf(l) ? `<small>${qtyOf(l)}</small>` : ''}</div>`, lineText = l => `${nameOf(l)}${qtyOf(l) ? ', ' + amount(l.id, l.q) : ''}: ${aed(l.sum)}`;
+// M is what is over the budget: it stands in a part of its own, in orange, and still counts in the total.
+const within = (Q, M) => M ? { ...Q, lines: Q.lines.filter(l => !M.ids.includes(l.id)) } : Q;
+const linesHTML = (Q, M) => grouped(within(Q, M), lineHTML, t => `<p class="kd">${t}</p>`).join('') + (M ? `<div class="mkd ov"><p class="kd">Over your budget</p>${rowsOf(M.cart).map(lineHTML).join('')}</div>` : '') +
   `<div class="ln"><span>VAT, ${PRICES.vat}%</span><b>${aed(Q.vat)}</b></div><div class="ln T"><span>Approximate total</span><b>${aed(Q.total)}</b></div>`;
-const linesText = Q => grouped(Q, l => `${nameOf(l)}${qtyOf(l) ? ', ' + amount(l.id, l.q) : ''}: ${aed(l.sum)}`, t => `\n*${t}*\n`).join('\n').replace(/\n\n\n?/g, '\n\n').trim() + `\n\nVAT: ${aed(Q.vat)}\nApproximate total: ${aed(Q.total)}`;
+const linesText = (Q, M) => grouped(within(Q, M), lineText, t => `\n*${t}*\n`).join('\n').replace(/\n\n\n?/g, '\n\n').trim() + (M ? `\n\n*Over the budget*\n${rowsOf(M.cart).map(lineText).join('\n')}` : '') + `\n\nVAT: ${aed(Q.vat)}\nApproximate total: ${aed(Q.total)}`;
 
 /* ---------- opening words ---------- */
 const say = $('#say');
@@ -229,7 +232,7 @@ const was = { wall: 3, size: 60, budget: 25000 };
 const more = (n, few) => n > few ? `<button type="button" class="more">Show all ${n}</button>` : '';
 addEventListener('click', e => { if (e.target.className === 'more') e.target.parentNode.dataset.all = 1 });
 let hint; // see readSpace
-const LEVELS = [['Light touch', .4], ['Fuller', .7], ['Complete', 1]], groups = (all, name) => { const by = {}; for (const k in all) (by[all[k][2]] ||= []).push(k); return Object.entries(by).map(([g, l], i) => `<details class="pk"><summary>${g}<i>${l.length}</i></summary><div class="chips">${l.map((k, i) => chip('checkbox', name, k, all[k][0], false, i > 8)).join('')}${more(l.length, 9)}</div></details>`).join('') };
+const LEVELS = [['Light touch'], ['Fuller'], ['Complete']], groups = (all, name) => { const by = {}; for (const k in all) (by[all[k][2]] ||= []).push(k); return Object.entries(by).map(([g, l], i) => `<details class="pk"><summary>${g}<i>${l.length}</i></summary><div class="chips">${l.map((k, i) => chip('checkbox', name, k, all[k][0], false, i > 8)).join('')}${more(l.length, 9)}</div></details>`).join('') };
 $('#looks').innerHTML = Object.keys(LOOKS).map(k => `<label><input type="radio" name="look" value="${k}"><span><img src="img/k-${k.toLowerCase()}.webp" alt="">${k}</span></label>`).join('');
 $('#place').innerHTML = [['out', 'Outdoors'], ['in', 'Indoors']].map(([v, t]) => chip('radio', 'place', v, t)).join('');
 $('#room').innerHTML = groups(ROOM, 'room');
@@ -265,6 +268,7 @@ function finder(input, box, item, group) {
   }
 }
 finder($('#qin'), () => [$('#room')], 'label', 'details'); finder($('#qout'), () => [$('#trees'), $('#love')], 'label', 'details');
+let wish = 0; // where the visitor last put the budget
 let trying = null; // redraws "Now you try" when the photo or the place changes
 const f = $('#f'), bud = $('#bud'), wl = $('#wl'); size = $('#size');
 // The space slider is fine for small rooms and quick for large gardens.
@@ -305,7 +309,7 @@ const told = () => new FormData(f).get('place'), place = () => told() || f.datas
 const NEED = 'Where do we start? Choose afresh, scrap and redo, or add to your garden.';
 const ASK = 'Is this indoors or outdoors? Choose one, then set the size.';
 function setPlace(p, keep) {
-  f.dataset.place = p; [bud.min, bud.max, bud.step] = BUDGETS[p]; bud.value = keep || (p === 'in' ? 6000 : 25000); $('#sizel').textContent = p === 'in' ? 'Size of the room' : 'Space to work on';
+  f.dataset.place = p; [bud.min, bud.max, bud.step] = BUDGETS[p]; wish = bud.value = keep || (p === 'in' ? 6000 : 25000); $('#sizel').textContent = p === 'in' ? 'Size of the room' : 'Space to work on';
 }
 setPlace(place(), was.budget); wl.value = was.wall;
 const WALL = { in: 2.4, out: 2 }, wallArea = o => Math.max(1, Math.round(o.wall * WALL[o.place]));
@@ -322,95 +326,93 @@ const missing = level => {
     [!level || d.get('level'), '#level', 'Choose one of the three ways to do it.']].find(([ok]) => !ok);
 };
 
-// Three ways to do the same space: part of the way, further, and everything that fits the budget.
-// Anything added by name stays in all three; the rest grows with the budget.
+// Three ways to do the same space. The first is the least that is a finished design: everything chosen, the ground laid and planted.
+// The second and the third keep all of it and only add to it, as far as the budget goes. So no option ever leaves out what was asked for.
 function options(o) {
-  const all = plan(o), top = Math.min(o.budget, quote(all.cart).total), named = {}; for (const id of OUT) if (all.cart[id]) named[id] = all.cart[id]; for (const k of o.now) { const id = ALL[k]?.[1]; if (id && kindOf(id) !== 2 && all.cart[id]) named[id] = all.cart[id] }
-  const base = quote(named).total; return LEVELS.map(([, k]) => k === 1 ? all : plan({ ...o, budget: Math.round(base + (top - base) * k) }));
+  const base = least(o), b0 = quote(base.cart).total, all = Math.max(o.budget, b0), mid = grow(o, base, Math.round(b0 + (all - b0) * .5)); return [base, mid, grow(o, mid, all)];
 }
-// Fills the budget one real item at a time. Nothing is added that would take the total over it.
-function plan(o) {
-  if (o.place === 'in') return planRoom(o);
-  const L = LOOKS[o.look], cart = {}, x = k => o.now.includes(k), missed = [];
-  const add = more => { const next = { ...cart }; for (const k in more) next[k] = (next[k] || 0) + more[k]; if (quote(next).total > o.budget) return false; Object.assign(cart, next); return true };
-  const trees = o.love.filter(k => k in TREES), shrubs = o.love.filter(k => k in FLOWERS), box = k => FLOWERS[k][1].startsWith('box');
-  const rich = o.own?.how === 'auto', anew = o.start === 'fresh' || o.start === 'scrap', no = k => !!o.skip?.includes(k), by = k => x(k) || anew && rich && !no(k); // a new garden comes with a path and watering, unless they are taken out
-  const T = trees.length ? trees : L.trees, S = shrubs.length ? shrubs : L.shrubs, drip = by('drip');
-  // the old garden has to come out before anything new goes in
-  if (o.start === 'scrap') { const out = goneCart(); if (Object.keys(out).length && !add(out)) return { cart: {}, missed: Object.keys(out).filter(k => !WORK.includes(k)), tight: [], bare: 0 } }
-  if (o.start === 'fresh' && !add({ 'level-ground': o.size })) return { cart: {}, missed: ['level-ground'], tight: [], bare: 0 };
+const leastCost = o => quote(least(o).cart).total;
+const plants = (o, rich) => { const L = LOOKS[o.look], t = o.love.filter(k => k in TREES), s = o.love.filter(k => k in FLOWERS); return { T: t.length ? t : L.trees, S: s.length ? s : L.shrubs, own: !rich, t, s } };
+const boxed = k => FLOWERS[k][1].startsWith('box');
+// n square metres of planting bed with its soil, so many plants to each and water if there is drip irrigation; plants take turns
+function bedOf(S, n, per, drip, from = 0) { const m = { 'planting-bed-soil': n, ...(drip ? { 'drip-irrigation': n } : {}) }; let next = from; for (let i = 0; i < n * per;) { const s = S[next++ % S.length]; m[s] = (m[s] || 0) + 1; i += boxed(s) ? per : 1 } return [m, next] }
+const sumOf = (a, b) => { const c = { ...a }; for (const k in b) c[k] = (c[k] || 0) + b[k]; return c };
+function least(o) {
+  if (o.place === 'in') return leastRoom(o);
+  const L = LOOKS[o.look], rich = o.own?.how === 'auto', x = k => o.now.includes(k), no = k => !!o.skip?.includes(k), anew = o.start === 'fresh' || o.start === 'scrap', { T, S, s } = plants(o, rich), tight = []; let cart = {}, ground = 0;
+  if (o.start === 'scrap') cart = sumOf(cart, goneCart()); if (o.start === 'fresh') cart = { 'level-ground': o.size };
   // features first: each needs its own ground, and together they leave at least 40% of the space for planting, lawn and paving
-  const tight = [], roof = () => cart.gazebo || cart.pergola, under = k => k === 'lounge' || k === 'dining'; let ground = 0;
-  for (const k in { ...ADD, ...SEATS }) if (x(k)) { const [, id, needs, q, takes] = ALL[k], n = q(o.size), m = k === 'pool' ? n * 1.6 : k === 'pond' ? n * 1.4 : under(k) && roof() && !(k === 'dining' && cart['lounge-set']) ? 0 : takes; if (o.size < needs || ground + m > o.size * .6) tight.push(k); else if (add({ [id]: n })) ground += m; else missed.push(id) }
-  T.forEach(k => { if (!add({ [k]: 1 }) && trees.includes(k)) missed.push(k) });
-  if (o.wall) { let n = 0; while (n < wallArea(o) && quote({ ...cart, 'green-wall': n + 1 }).total <= Math.max(o.budget * .5, 2500) && add({ 'green-wall': 1 })) n++; if (!n) missed.push('green-wall') }
-  // a suggested design is planted more generously, as far as the budget goes
-  const per = rich ? 3 : 2, goal = { ...L.part }; if (rich) goal['planting-bed-soil'] += .12; if (x('keepLawn')) goal['natural-lawn'] = 0; if (x('keepPaving')) goal['porcelain-paving'] = 0;
-  const surf = { lawn: 'natural-lawn', beds: 'planting-bed-soil', pave: 'porcelain-paving' }; for (const k in surf) { if (no(k)) goal[surf[k]] = 0; else if (x(k) && !goal[surf[k]]) goal[surf[k]] = k === 'pave' ? .14 : .25 }
-  const took = ground;
-  let used = ground; for (const k of ['natural-lawn', 'planting-bed-soil', 'porcelain-paving']) { const give = Math.min(ground / o.size, goal[k] * (k === 'natural-lawn' ? 1 : .4)); goal[k] -= give; ground -= give * o.size }
-  const way = by('walk') && o.size >= LAY.walk[2] ? LAY.walk[3](o.size) : 0, sum = () => Object.values(goal).reduce((a, b) => a + b, 0), room = Math.max(0, 1 - (took + way) / o.size);
-  if (x('walk') && !way) tight.push('walk');
-  if (sum() > room && (anew || way || ['lawn', 'pave', 'beds'].some(x))) { const k = room / sum(); for (const g in goal) goal[g] *= k } // a path or an extra lawn takes its ground from the rest
-  else if (anew && sum() <= room) { const into = ['natural-lawn', 'porcelain-paving'].filter(g => goal[g] > 0), share = into.length ? into : goal['planting-bed-soil'] ? ['planting-bed-soil'] : [], all = share.reduce((s, g) => s + goal[g], 0), left = room - sum(); for (const g of share) goal[g] += left * goal[g] / all } // all of the ground is laid
-  const max = k => Math.round((goal[k] || 0) * o.size), bed = n => { const m = { 'planting-bed-soil': n, ...(drip ? { 'drip-irrigation': n } : {}) }; next = turn; for (let i = 0; i < n * per;) { const s = S[next++ % S.length]; m[s] = (m[s] || 0) + 1; i += box(s) ? per : 1 } return m };
-  let turn = 0, next = 0; // plants take turns, two or three to a square metre; a box of young flowers fills a square metre
-  if (way && !add({ 'stone-path': way })) { let n = way; while (--n > 1 && !add({ 'stone-path': n })); if (n < 2) missed.push('stone-path') }
-  // surfaces asked for by name are laid before the rest of the budget is shared out
-  for (const k of ['lawn', 'pave', 'beds']) if (x(k)) { let left = max(surf[k]); while (left > 0) { const n = Math.min(2, left); if (!add(k === 'beds' ? bed(n) : { [surf[k]]: n })) break; if (k === 'beds') turn = next; left -= n } if (max(surf[k]) && !cart[surf[k]]) missed.push(surf[k]) }
-  const lamps = Object.entries(LAMPS).filter(([k]) => x(k) && (k !== 'pondlight' || cart.pool || cart.pond || cart['water-feature'])).map(([, a]) => [a[1], a[3](o.size, rich)]); let go = true; const maxTrees = Math.max(T.length, Math.round(o.size / (rich ? 15 : 25)));
-  while (go) {
-    go = false; const b = cart['planting-bed-soil'] || 0;
-    if (b < max('planting-bed-soil')) { if (add(bed(Math.min(2, max('planting-bed-soil') - b)))) { go = true; turn = next } }
-    for (const [id, n] of lamps) if ((cart[id] || 0) < n) go = add({ [id]: 1 }) || go;
-    for (const k of ['natural-lawn', 'porcelain-paving']) { const h = cart[k] || 0; if (h < max(k)) go = add({ [k]: Math.min(k === 'natural-lawn' ? 4 : 2, max(k) - h) }) || go }
-    const n = T.reduce((s, k) => s + (cart[k] || 0), 0);
-    if (n < maxTrees && b > max('planting-bed-soil') * .5) go = add({ [T[n % T.length]]: 1 }) || go;
-  }
-  // a suggested design uses the budget it was given: what is left goes into features that suit the space, then into more light
-  // With a photo these are the features and lights chosen for that very garden, best first; nothing is added only to fill it.
+  const roof = () => cart.gazebo || cart.pergola, under = k => k === 'lounge' || k === 'dining';
+  for (const k in { ...ADD, ...SEATS }) if (x(k)) { const [, id, needs, q, takes] = ALL[k], n = q(o.size), m = k === 'pool' ? n * 1.6 : k === 'pond' ? n * 1.4 : under(k) && roof() && !(k === 'dining' && cart['lounge-set']) ? 0 : takes; if (o.size < needs || ground + m > o.size * .6) tight.push(k); else { cart[id] = n; ground += m } }
+  if (o.wall) cart['green-wall'] = wallArea(o);
+  const surf = { lawn: 'natural-lawn', beds: 'planting-bed-soil', pave: 'porcelain-paving' }, goal = { ...L.part };
+  if (!anew) for (const k in surf) goal[surf[k]] = x(k) ? goal[surf[k]] || (k === 'pave' ? .14 : .25) : k === 'beds' ? goal[surf[k]] * .4 : 0; // a garden that stays gets what was chosen and one planted bed
+  for (const k in surf) { if (no(k)) goal[surf[k]] = 0; else if (x(k) && !goal[surf[k]]) goal[surf[k]] = k === 'pave' ? .14 : .25 }
+  if (x('keepLawn')) goal['natural-lawn'] = 0; if (x('keepPaving')) goal['porcelain-paving'] = 0;
+  const way = x('walk') && !no('walk') && o.size >= LAY.walk[2] ? LAY.walk[3](o.size) : 0, room = Math.max(0, 1 - (ground + way) / o.size), all = Object.values(goal).reduce((a, b) => a + b, 0); if (x('walk') && !way) tight.push('walk'); if (way) cart['stone-path'] = way;
+  if (all > room) for (const g in goal) goal[g] *= room / all;
+  else if (anew) { const into = ['natural-lawn', 'porcelain-paving'].filter(g => goal[g] > 0), share = into.length ? into : goal['planting-bed-soil'] ? ['planting-bed-soil'] : [], part = share.reduce((s, g) => s + goal[g], 0); for (const g of share) goal[g] += (room - all) * goal[g] / part }
+  let bare = anew ? Math.max(0, Math.round(o.size * room)) : 0; const beds = goal['planting-bed-soil'] ? Math.max(1, Math.round(goal['planting-bed-soil'] * o.size)) : 0; let next = 0;
+  if (beds) { const [m, n] = bedOf(S, beds, 2, x('drip')); next = n; cart = sumOf(cart, m); bare -= beds; for (const k of s) if (!cart[k] && !rich) cart[k] = 1 } else { if (!rich) for (const k of s) cart[k] = 1; if (x('drip')) tight.push('drip') }
+  for (const k of ['porcelain-paving', 'natural-lawn']) if (goal[k]) { const last = anew && (k === 'natural-lawn' || !goal['natural-lawn']), n = last ? Math.max(0, bare) : Math.round(goal[k] * o.size); if (n) cart[k] = n; bare -= n } // to the last square metre
+  (rich ? T.slice(0, 1) : T).forEach(k => { cart[k] = (cart[k] || 0) + 1 });
+  for (const k in LAMPS) if (x(k)) { if (k === 'pondlight' && !(cart.pool || cart.pond || cart['water-feature'])) { tight.push(k); continue } cart[LAMPS[k][1]] = LAMPS[k][3](o.size, rich) }
+  return { cart, missed: [], tight, bare: bare > Math.max(2, o.size * .06) ? bare : 0, ground, next };
+}
+// Adds to a design, one real item at a time. Nothing is added that would take the total over the budget.
+function grow(o, from, budget) {
+  if (o.place === 'in') return growRoom(o, from, budget);
+  const cart = { ...from.cart }, rich = o.own?.how === 'auto', anew = o.start === 'fresh' || o.start === 'scrap', no = k => !!o.skip?.includes(k), { T, S } = plants(o, rich); let { ground, next } = from;
+  const add = more => { const c = sumOf(cart, more); for (const k in more) if (more[k] < 0 && c[k] < 0) return false; const sum = quote(c).total; if (sum > budget || sum < quote(cart).total) return false; for (const k in c) if (!c[k]) { delete c[k]; delete cart[k] } Object.assign(cart, c); return true };
+  const roof = () => cart.gazebo || cart.pergola, under = k => k === 'lounge' || k === 'dining', open = () => ['natural-lawn', 'porcelain-paving'].sort((a, b) => (cart[b] || 0) - (cart[a] || 0))[0], most = Math.max(T.length, Math.round(o.size / (rich ? 15 : 25)));
+  if (rich) for (const k of T) if (!cart[k]) add({ [k]: 1 });
+  if (rich && anew && !no('drip') && !cart['drip-irrigation'] && cart['planting-bed-soil']) add({ 'drip-irrigation': cart['planting-bed-soil'] });
+  if (rich && anew && !no('walk') && !cart['stone-path'] && o.size >= LAY.walk[2]) { const n = LAY.walk[3](o.size), g = open(); if ((cart[g] || 0) > n * 1.5) add({ 'stone-path': n, [g]: -n }) }
+  if (!anew && !no('beds')) { const taken = ground + ['natural-lawn', 'porcelain-paving', 'stone-path'].reduce((s, k) => s + (cart[k] || 0), 0), goal = Math.min(Math.round((LOOKS[o.look].part['planting-bed-soil'] + (rich ? .12 : 0)) * o.size), Math.floor(o.size - taken)); while ((cart['planting-bed-soil'] || 0) < goal) { const [m, n] = bedOf(S, Math.min(2, goal - (cart['planting-bed-soil'] || 0)), 2, cart['drip-irrigation']); if (!add(m)) break; next = n } }
+  // a suggested design: features and lights chosen for this very garden, best first
   const ideas = o.ideas && [...o.ideas.features, ...o.ideas.lights, 'light-tree'].map(id => KEY[id]).filter(Boolean);
   if (rich) for (const k of new Set(['path', ...(ideas || ['pergola', 'lounge', 'water', 'treelight', 'fire', 'kitchen', 'woodout', 'string', 'walllight', 'bench', 'steplight'])])) {
-    const a = ALL[k], n = a[3](o.size, rich), m = k in LAMPS || under(k) && roof() && !(k === 'dining' && cart['lounge-set']) ? 0 : k === 'pool' ? n * 1.6 : k === 'pond' ? n * 1.4 : a[4];
-    if (cart[a[1]] || o.skip?.includes(k) || chair(k) && !o.furn || (k === 'pergola' || k === 'gazebo') && roof() || (k === 'pool' || k === 'pond') && (cart.pool || cart.pond) || o.size < a[2] || used + m > o.size * .6) continue;
-    if (add({ [a[1]]: n })) { used += m; if (anew && m && cart['natural-lawn'] > m) cart['natural-lawn'] -= Math.round(m) }
+    if (!ALL[k] || k in LAY || !fitsIn(k, o, cart, ground)) continue; const [, id, , q] = ALL[k], m = takes(k, o, cart), g = open(); if (add({ [id]: q(o.size, rich), ...(anew && m && (cart[g] || 0) > m ? { [g]: -Math.round(m) } : {}) })) ground += m;
   }
-  if (drip && !cart['drip-irrigation']) missed.push('drip-irrigation'); for (const [id] of lamps) if (!cart[id]) missed.push(id);
-  if (max('planting-bed-soil') || !no('beds')) shrubs.forEach(k => cart[k] || cart['planting-bed-soil'] && add({ [k]: 1 }) || missed.push(k));
-  const bare = anew ? Math.round(o.size - AREAS.reduce((s, a) => s + (cart[a] || 0), 0) - used) : 0;
-  return { cart, missed, tight, bare: bare > Math.max(2, o.size * .06) ? bare : 0 };
+  // then more trees and denser planting
+  let go = true; const count = () => T.reduce((s, k) => s + (cart[k] || 0), 0), dense = () => S.reduce((s, k) => s + (cart[k] || 0) * (boxed(k) ? 3 : 1), 0);
+  while (go) { go = false; if (count() < most && cart['planting-bed-soil']) go = add({ [T[count() % T.length]]: 1 }); for (let i = 0; i < 4 && dense() < (cart['planting-bed-soil'] || 0) * 3; i++) if (add({ [S[next % S.length]]: 1 })) { next++; go = true } else break }
+  return { ...from, cart, ground, next };
 }
-// Fills a room the way a designer would: a group of plants first, then the wall, the light and the furniture, then more of what suits it.
-function planRoom(o) {
-  const cart = {}, missed = [], tight = [], auto = o.own?.how === 'auto', tall = k => ROOM[k][2] === 'Tall plants', kinds = ['Tall plants', 'Snake plants', 'Leafy plants', 'Trailing plants', 'Potted flowers'];
+const roofed = c => c.gazebo || c.pergola, takes = (k, o, cart) => { const a = ALL[k], n = a[3](o.size, true); return k in LAMPS || k in GLOWS || (k === 'lounge' || k === 'dining') && roofed(cart) && !(k === 'dining' && cart['lounge-set']) ? 0 : k === 'pool' ? n * 1.6 : k === 'pond' ? n * 1.4 : a[4] };
+// is there a place for this thing in this design, and was it not taken out or refused
+const fitsIn = (k, o, cart, ground) => { const a = ALL[k], out = o.place !== 'in'; return !(cart[a[1]] || o.skip.includes(k) || chair(k) && (o.own.how === 'auto' ? !o.furn : o.own.furn === 'no') || (k === 'pergola' || k === 'gazebo') && roofed(cart) || (k === 'pool' || k === 'pond') && (cart.pool || cart.pond) || k === 'pondlight' && !(cart.pool || cart.pond || cart['water-feature']) || k === 'strip' && !cart['wood-wall'] || k === 'bedside' && !cart.bed || o.size < a[2] || ground + takes(k, o, cart) > o.size * (out ? .6 : .5)) };
+// what else fits the budget that is left, best for this space first: at most four things, each with its number
+function suggest(o, P, spent) {
+  const c = { ...P.cart }, out = o.place !== 'in', l = {}; let left = o.budget - spent, ground = P.ground || 0; if (left < (out ? 300 : 100)) return l;
+  const ideas = o.ideas ? (out ? [...o.ideas.features, ...o.ideas.lights] : [...o.ideas.furniture, ...o.ideas.lights]).map(id => KEY[id]) : [], more = out ? ['path', 'lounge', 'treelight', 'pergola', 'water', 'bench', 'fire', 'walllight', 'string', 'lounger', 'woodout', 'kitchen', 'dining', 'steplight', 'lights'] : ['flamp', 'stand', 'rug', 'armchair', 'pendant', 'coffee', 'shelf', 'tlamp', 'wlamp', 'sofa', 'wood', 'sideboard', 'spot'];
+  for (const k of new Set([...ideas, ...more])) { if (Object.keys(l).length > 3) break; if (!ALL[k] || k in LAY || !fitsIn(k, o, c, ground)) continue; const [, id, , q] = ALL[k], n = q(o.size, true), now = quote({ ...c, [id]: n }).total - quote(c).total; if (now > left) continue; left -= now; ground += takes(k, o, c); c[id] = l[id] = n }
+  return l;
+}
+// The least for a room: every plant and thing that was chosen, or a first group of three plants.
+function leastRoom(o) {
+  const tight = [], auto = o.own?.how === 'auto', kinds = ['Tall plants', 'Snake plants', 'Leafy plants', 'Trailing plants', 'Potted flowers']; let cart = {}, used = 0;
   const pick = (o.room.length ? [...o.room] : ['areca-palm', 'monstera', 'peace-lily', 'anthurium', 'orchid']).sort((a, b) => kinds.indexOf(ROOM[a][2]) - kinds.indexOf(ROOM[b][2]));
-  const put = more => { const next = { ...cart }; for (const k in more) { next[k] = (next[k] || 0) + more[k]; const pot = ROOM[k]?.[3]; if (pot) next[pot] = (next[pot] || 0) + more[k] } if (quote(next).total > o.budget) return false; Object.assign(cart, next); return true };
-  const most = o.wall ? Math.max(o.room.length, 3) : Math.max(pick.length, cl(Math.round(o.size * .4), 3, 15)), maxTall = Math.max(1, Math.round(o.size / 10)); let n = 0, talls = 0, used = 0;
-  const plant = k => { if (tall(k) && cart[k] && talls >= maxTall || !put({ [k]: 1 })) return false; n++; if (tall(k)) talls++; return true };
-  if (o.wall) { let w = 0; while (w < wallArea(o) && put({ 'green-wall': 1 })) w++; if (!w) missed.push('green-wall') }
-  const thing = (k, cap = 99) => {
-    const [, id, needs, q, takes] = ALL[k]; if (cart[id]) return true; if (o.size < needs || used + takes > o.size * .5) return 'tight';
-    const part = !!UNIT[N[id][1]]; let m = Math.min(cap, q(o.size)); if (m < (part ? 3 : 1)) return 'tight'; while (m >= (part ? 3 : 1)) { if (put({ [id]: m })) { used += takes; return true } if (!part) break; m-- } return false;
-  };
-  if (!auto) pick.forEach(plant); else pick.slice(0, 3).forEach(plant);
-  for (const k of o.now) { const ok = thing(k); if (ok === 'tight') tight.push(k); else if (!ok) missed.push(ALL[k][1]) }
-  let go = pick.length > 0; while (go && n < most) { go = false; for (const k of pick) if (n < most) go = plant(k) || go }
-  // a suggested room uses the budget it was given, in the order that changes the room most
+  if (o.wall) cart['green-wall'] = wallArea(o); else for (const k of auto || !o.room.length ? pick.slice(0, 3) : pick) cart = sumOf(cart, potted(k)); if (o.wall && !auto) for (const k of o.room) cart = sumOf(cart, potted(k));
+  for (const k of o.now) { if (!ALL[k]) continue; const [, id, needs, q, takes] = ALL[k]; if (o.size < needs || used + takes > o.size * .5) { tight.push(k); continue } cart[id] = q(o.size); used += takes }
+  return { cart, missed: [], tight, bare: 0, ground: used, pick };
+}
+const potted = (k, n = 1) => ({ [k]: n, ...(ROOM[k]?.[3] ? { [ROOM[k][3]]: n } : {}) });
+// Fills a room the way a designer would: more of the plants, then light and furniture, in the order that changes the room most.
+function growRoom(o, from, budget) {
+  const cart = { ...from.cart }, { pick } = from, auto = o.own?.how === 'auto', tall = k => ROOM[k][2] === 'Tall plants'; let used = from.ground;
+  const put = more => { const c = sumOf(cart, more); if (quote(c).total > budget) return false; Object.assign(cart, c); return true }, count = () => Object.keys(cart).reduce((s, k) => s + (k in ROOM ? cart[k] : 0), 0), talls = () => pick.reduce((s, k) => s + (tall(k) ? cart[k] || 0 : 0), 0);
+  const most = o.wall ? Math.max(o.room.length, 3) : Math.max(pick.length, cl(Math.round(o.size * .4), 3, 15)), maxTall = Math.max(1, Math.round(o.size / 10)), plant = k => !(tall(k) && cart[k] && talls() >= maxTall) && put(potted(k));
+  const thing = (k, cap = 99) => { if (!fitsIn(k, o, cart, used)) return; const [, id, , q, takes] = ALL[k], part = !!UNIT[N[id][1]]; let m = Math.min(cap, q(o.size)); while (m >= (part ? 3 : 1)) { if (put({ [id]: m })) { used += takes; return } if (!part) return; m-- } };
+  if (!o.wall || o.own.dress !== 'wall') { for (const k of pick) if (!cart[k] && count() < most) plant(k); let go = true; while (go && count() < most) { go = false; for (const k of pick) if (count() < most) go = plant(k) || go } }
   if (auto && o.own.dress !== 'wall') {
-    const want = k => !o.skip?.includes(k) && (o.furn || !chair(k)), ideas = o.ideas, free = ideas ? Math.round(ideas.wall * WALL.in) : 99, few = pick.filter(k => !tall(k)), keys = l => l.map(id => KEY[id]).filter(k => k && want(k));
-    if (ideas) for (const [, m] of ideas.surfaces) for (let i = 0; i < m && few.length; i++) plant(few[(n + i) % few.length]);
-    if (want('wood') && free >= 3) thing('wood', free);
-    const lamps = ideas?.lights.length ? keys(ideas.lights) : ['pendant', 'strip', 'flamp'].filter(want), seats = ideas ? keys(ideas.furniture) : ['rug', 'armchair', 'coffee'].filter(want);
-    for (let i = 0; i < Math.max(lamps.length, seats.length); i++) { if (lamps[i] && (lamps[i] !== 'strip' || cart['wood-wall'])) thing(lamps[i]); if (seats[i]) thing(seats[i]) }
-    if (cart['wood-wall'] && want('strip')) thing('strip');
-    const left = Math.min(12, Math.round(Math.sqrt(o.size) * 2), free - (cart['wood-wall'] || 0)); if (want('wall') && left >= 2) { let w = 0; while (w < left && put({ 'green-wall': w ? 1 : 2 })) w += w ? 1 : 2 }
-    for (const k of ['stand', 'shelf']) if (want(k)) thing(k);
-    const top = Math.round(o.size * .7), grand = ['in-kentia-palm', 'in-fiddle-leaf-fig-tall', 'in-olive-tree-small', 'bird-of-paradise', 'in-areca-palm-tall'].filter(k => k in ROOM && !cart[k]), low = ['in-snake-plant-tall', 'in-moth-orchid-white', 'monstera', 'zz-plant', 'peace-lily'].filter(k => k in ROOM);
-    for (let i = 0; i < Math.min(grand.length, cl(Math.round(o.size / 9), 1, 3)) && n < top; i++) if (put({ [grand[i]]: 1 })) n++;
-    for (const k of low) if (n < top && put({ [k]: 1 })) n++;
-    if (want('spot')) thing('spot');
+    const ideas = o.ideas, free = ideas ? Math.round(ideas.wall * WALL.in) : 99, keys = l => l.map(id => KEY[id]).filter(Boolean); if (free >= 3) thing('wood', free);
+    const lamps = ideas?.lights.length ? keys(ideas.lights) : ['pendant', 'strip', 'flamp'], seats = ideas ? keys(ideas.furniture) : ['rug', 'armchair', 'coffee']; for (let i = 0; i < Math.max(lamps.length, seats.length); i++) { if (lamps[i]) thing(lamps[i]); if (seats[i]) thing(seats[i]) } thing('strip');
+    const left = Math.min(12, Math.round(Math.sqrt(o.size) * 2), free - (cart['wood-wall'] || 0)) - (cart['green-wall'] || 0); if (!o.skip.includes('wall') && left >= 2) { let w = 0; while (w < left && put({ 'green-wall': w || cart['green-wall'] ? 1 : 2 })) w += w ? 1 : 2 }
+    for (const k of ['stand', 'shelf']) thing(k); const top = Math.round(o.size * .7);
+    for (const k of ['in-kentia-palm', 'in-fiddle-leaf-fig-tall', 'in-olive-tree-small'].slice(0, cl(Math.round(o.size / 9), 1, 3)).concat('in-snake-plant-tall', 'in-moth-orchid-white', 'zz-plant')) if (k in ROOM && !cart[k] && count() < top) put(potted(k)); thing('spot');
   }
-  o.room.forEach(k => cart[k] || auto || missed.push(k)); return { cart, missed, tight };
+  return { ...from, cart, ground: used };
 }
 const ph = $('#ph'), cv = $('#cv'), tag = t => $('#phn').textContent = t, press = (b, v) => b.setAttribute('aria-pressed', v), nap = ms => new Promise(r => setTimeout(r, still ? 0 : ms));
 let view1, view2, photo = null, made = null, run = 0, space = null, last = '';
@@ -446,23 +448,23 @@ $('#file').onchange = $('#file2').onchange = async e => {
   e.target.value = '';
 };
 // Every option carries its own live price.
-// a pool needs a longer budget range
-function range() { if (place() === 'in') return; const m = $('[name=extra][value=pool]').checked ? 200000 : BUDGETS.out[1]; if (+bud.max !== m) { const v = +bud.value; bud.max = m; bud.value = Math.min(v, m) } }
+// The budget starts at the least that covers everything chosen, with the ground laid and planted: nobody can set less than the design costs.
+function range() {
+  if (missing()) { [bud.min, bud.max] = BUDGETS[place()]; $('#budn').textContent = ''; return } const o = read(), s = +bud.step, low = Math.ceil(leastCost(o) / s) * s; bud.max = Math.max(BUDGETS[o.place][1], o.now.includes('pool') ? 200000 : 0, Math.ceil(low * 2 / s) * s); bud.min = low; bud.value = cl(wish, low, +bud.max);
+  $('#budn').textContent = `Starts at ${aed(low)}: everything you chose, ${o.place === 'in' ? 'delivered and placed' : 'the ground and the planting'}.`;
+}
 const ITEM = k => (ALL[k] || [0, 'green-wall'])[1]; let nowIn = {}; // what the complete design holds
 const box = k => $(`[name=extra][value=${k}]`);
 // takes a thing out if it is in the design, by choice or by suggestion, and puts it in if not
 const toggle = k => { const b = k === 'wall' ? null : box(k); if (nowIn[ITEM(k)]) { skip.add(k); if (b) b.checked = false } else { skip.delete(k); if (b) b.checked = true; if (chair(k)) $(`[name=furn-${place()}][value=yes]`).checked = true } fresh() };
 $('#extra').addEventListener('change', e => { const k = e.target.value; if (e.target.checked && !(k in KEEP) && nowIn[ITEM(k)]) { e.target.checked = false; skip.add(k) } else if (e.target.checked) skip.delete(k); const other = { lawn: 'keepLawn', keepLawn: 'lawn', pave: 'keepPaving', keepPaving: 'pave' }[k]; if (e.target.checked && other) box(other).checked = false });
-// the smallest budget that covers everything asked for
-function enough(o) { const s = o.place === 'in' ? 250 : 1000; for (let b = o.budget + s; b <= 200000; b = Math.ceil(b * 1.06 / s) * s) if (!plan({ ...o, budget: b }).missed.length) return b; return 0 }
-const bareSay = P => P.bare ? [`At this budget about ${P.bare} m² stays as clean, level ground.`] : [];
+const bareSay = P => P.bare ? [`About ${P.bare} m² stays as clean, level ground.`] : [];
 function fits(o, P) {
   nowIn = missing() ? {} : P.cart; const rich = o.own.how !== 'own', out = o.place !== 'in', sets = SETS[o.place].map(l => l[1]);
   for (const all of sets) for (const k in all) { const l = box(k).parentNode, no = o.size < all[k][2]; l.classList.toggle('no', no); l.classList.toggle('inc', !missing() && !!P.cart[all[k][1]] && !o.extra.includes(k)); l.querySelector('small').textContent = no ? `needs ${all[k][2]} m²` : k in LAY ? layCost(k, missing() ? {} : P.cart) : aed(costOf(all[k], o.size, rich)) }
-  const tight = P.tight.map(k => o.size < ALL[k][2] ? `${ALL[k][0]} needs about ${ALL[k][2]} m². This space is ${o.size} m².` : `${ALL[k][0]} does not fit beside the rest in ${o.size} m².`), more = P.missed.length ? enough(o) : 0;
-  const said = [...tight, ...bareSay(P), ...(P.missed.length ? [`Not in this budget: ${P.missed.map(k => (N[k][2] || N[k][0]).toLowerCase()).join(', ')}.`] : [])].join(' ');
-  document.querySelectorAll('.nofit').forEach(e => e.remove()); $('#fitmsg').textContent = said;
-  if (more) { const b = document.createElement('button'); b.type = 'button'; b.className = 'nofit'; b.textContent = `Raise my budget to ${aed(more)}`; b.onclick = () => { if (more > +bud.max) bud.max = 200000; bud.value = more; fresh() }; $('#fitmsg').after(b) }
+  const tight = P.tight.map(k => o.size < ALL[k][2] ? `${ALL[k][0]} needs about ${ALL[k][2]} m². This space is ${o.size} m².` : `${ALL[k][0]} does not fit beside the rest in ${o.size} m².`);
+  const said = [...tight, ...bareSay(P)].join(' ');
+  $('#fitmsg').textContent = said;
   const q = $('#quick'); q.hidden = !made; if (q.hidden) return;
   const bit = (k, name, cost, on) => `<button type="button" data-k="${k}" aria-pressed="${on}"><b>${on ? 'Remove' : 'Add'}</b> ${name}<small>${cost}</small></button>`, wall = P.cart['green-wall'] || 0;
   q.innerHTML = Object.entries(Object.assign({}, ...sets)).filter(([, a]) => o.size >= a[2]).map(([k, a]) => bit(k, a[0].replace(/^An? /, '').replace(/^./, c => c.toUpperCase()), k in LAY ? layCost(k, P.cart) : aed(P.cart[a[1]] ? P.cart[a[1]] * PRICES[a[1]] + (PRICES[a[1] + '-fixed'] || 0) : costOf(a, o.size, rich)), !!P.cart[a[1]])).join('') +
@@ -470,8 +472,11 @@ function fits(o, P) {
 }
 $('#quick').onclick = e => { const b = e.target.closest('button'); if (!b) return; const at = $('#quick').scrollLeft; toggle(b.dataset.k); $('#quick').scrollLeft = at };
 function fresh() {
-  range(); guess(SIZES[size.value]); f.dataset.start = place() === 'in' ? '' : begun(); showOld(); const o = read(), P = options(o), wait = missing(), picked = new FormData(f).get('level'); fits(o, P[2]); $('#budo').textContent = aed(o.budget); handles.forEach(h => h()); $('#sizeo').textContent = o.size + ' m²'; $('#wlo').textContent = wl.value + ' m';
-  $('#level').innerHTML = LEVELS.map(([t], i) => { const Q = quote(P[i].cart), gone = Q.lines.some(l => OUT.has(l.id) && l.id !== 'level-ground'), names = Q.lines.filter(l => N[l.id] && l.id !== 'drip-fixed' && !OUT.has(l.id)).filter(l => !(l.id in POTS)).map(l => `${UNIT[N[l.id][1]] ? amount(l.id, l.q) : l.q + ' ×'} ${(N[l.id][2] || N[l.id][0]).toLowerCase()}`); return `<label><input type="radio" name="level" value="${i}"${String(i) === picked ? ' checked' : ''}><span><b>${t}</b><em>${wait ? '' : Q.lines.length ? aed(Q.total) : 'Above this budget'}</em><small>${wait ? ['Part of your budget', 'Most of your budget', 'All that fits your budget'][i] : (gone ? 'The old garden out, then ' : '') + names.slice(0, 4).join(', ')}${!wait && names.length > 4 ? ' and more' : ''}</small></span></label>` }).join('');
+  guess(SIZES[size.value]); f.dataset.start = place() === 'in' ? '' : begun(); showOld(); range(); const o = read(), P = options(o), wait = missing(), picked = new FormData(f).get('level'); fits(o, P[2]); $('#budo').textContent = aed(o.budget); handles.forEach(h => h()); $('#sizeo').textContent = o.size + ' m²'; $('#wlo').textContent = wl.value + ' m';
+  const same = i => !wait && i && quote(P[i].cart).total === quote(P[i - 1].cart).total, chosen = picked === null ? -1 : [2, 1, 0].find(i => i <= +picked && !same(i));
+  const says = (id, q) => `${UNIT[N[id][1]] ? amount(id, q) : q + ' ×'} ${(N[id][2] || N[id][0]).toLowerCase()}`, few = (l, n) => l.slice(0, n).join(', ') + (l.length > n ? ' and more' : '');
+  const holds = i => { const c = P[i].cart, was = i ? P[i - 1].cart : {}, ids = quote(c).lines.map(l => l.id).filter(id => N[id] && !OUT.has(id) && !(id in POTS) && (c[id] || 0) > (was[id] || 0)); return i ? `${LEVELS[i - 1][0]}, plus ${few(ids.sort((a, b) => (c[b] - (was[b] || 0)) * PRICES[b] - (c[a] - (was[a] || 0)) * PRICES[a]).map(id => says(id, c[id] - (was[id] || 0))), 4)}` : (Object.keys(c).some(id => OUT.has(id) && id !== 'level-ground') ? 'The old garden out, then ' : '') + few(ids.map(id => says(id, c[id])), 4) };
+  $('#level').innerHTML = LEVELS.map(([t], i) => `<label><input type="radio" name="level" value="${i}"${i === chosen ? ' checked' : ''}${same(i) ? ' disabled' : ''}><span><b>${t}</b><em>${wait || same(i) ? '' : aed(quote(P[i].cart).total)}</em><small>${wait ? ['The least for all you chose', 'All of that, and more', 'All that fits your budget'][i] : same(i) ? quote(P[i].cart).total < o.budget * .95 ? 'Nothing more to add to what you chose' : 'Move your budget up to see more here' : holds(i)}</small></span></label>`).join('');
   if (made) price(); trying?.();
 }
 // a garden that starts afresh or is scrapped has nothing to keep
@@ -489,24 +494,35 @@ const slider = (r, moved) => {
   k.addEventListener('pointermove', e => { if (hold !== null) to = cl((e.clientX - hold) / room()) });
   k.addEventListener('pointerup', () => { hold = null }); k.addEventListener('pointercancel', () => { if (hold === null) return; hold = null; to = (start - lo()) / span() });
   r.oninput = () => moved(); return place;
-}, handles = [size, bud, wl].map(r => slider(r, () => fresh()));
+}, handles = [size, bud, wl].map(r => slider(r, () => { if (r === bud) wish = +bud.value; fresh() }));
 fresh();
-f.addEventListener('change', e => { if (e.target.id === 'file' || e.target === bud || e.target === size || e.target === wl || e.target.type === 'search') return; if (e.target.value === 'wall' && place() === 'in') bud.value = Math.max(+bud.value, Math.min(+bud.max, Math.ceil(quote(plan({ ...read(), budget: 1e6 }).cart).total / 250) * 250)); if (e.target.name === 'place') { setPlace(place()); if (!photo) size.value = nearest(place() === 'in' ? 15 : 60); if (!photo) showBefore() } const v = e.target.name === 'level' && e.target.value; fresh(); if (v) $(`[name=level][value="${v}"]`).focus({ preventScroll: true }) });
+f.addEventListener('change', e => { if (e.target.id === 'file' || e.target === bud || e.target === size || e.target === wl || e.target.type === 'search') return; if (e.target.name === 'place') { setPlace(place()); if (!photo) size.value = nearest(place() === 'in' ? 15 : 60); if (!photo) showBefore() } const v = e.target.name === 'level' && e.target.value; fresh(); if (v) $(`[name=level][value="${v}"]`).focus({ preventScroll: true }) });
 // shows what is still to choose: goes there and says it beside the choices until one is made
 function point(at, say) {
   const box = $(at); f.querySelectorAll('.need').forEach(e => e.remove()); const p = document.createElement('p'); p.className = 'need'; p.setAttribute('role', 'alert'); p.textContent = say; box.before(p);
   box.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' }); box.querySelector('input')?.focus({ preventScroll: true }); const off = () => { p.remove(); $('#msg').textContent = '' }; box.addEventListener('change', off, { once: true });
 }
+// Of what the picture added, the part that takes the total over the budget. The cheapest additions stay inside the budget as long as they fit.
+function overOf(cart, added, budget) {
+  const total = quote(cart).total; if (total <= budget || !added?.length) return null; const inside = { ...cart }, mine = added.filter(m => cart[m.id]).sort((a, b) => b.number * PRICES[b.id] - a.number * PRICES[a.id]), ids = [];
+  for (const { id } of mine) { if (quote(inside).total <= budget) break; const pot = ROOM[id]?.[3], n = inside[id]; delete inside[id]; if (pot && (inside[pot] -= n) <= 0) delete inside[pot]; ids.push(id) }
+  return { ids, cart: Object.fromEntries(ids.map(id => [id, cart[id]])), inside, total: total - quote(inside).total };
+}
+const withVat = (cart, more) => quote(sumOf(cart, more)).total - quote(cart).total; // what things cost on top of a design, VAT and all
+// what else would fit the budget, in blue, outside the total
+const moreHTML = (more, cart) => Object.keys(more).length ? `<div class="mkd sg"><p class="kd">Your budget also has room for</p>${rowsOf(more).map(lineHTML).join('')}<div class="ln"><span>Suggested, with VAT. Not in the total</span><b>${aed(withVat(cart, more))}</b></div></div>` : '';
+const moreText = (more, cart) => Object.keys(more).length ? `\n\n*Suggested, not in the total*\n${rowsOf(more).map(lineText).join('\n')}\nWith VAT: ${aed(withVat(cart, more))}` : '';
 let plainFor = ''; // the design whose picture is to show nothing beyond its list
 $('#rl').addEventListener('click', e => { if (e.target.id !== 'plain') return; plainFor = drawn.asked; drawn = null; f.requestSubmit() });
 function price() {
   const o = read(), P = options(o)[o.level]; let left = []; if ((drawn?.set.less?.length || drawn?.set.more?.length) && drawn.asked === seenAs(P.cart, o.start) && (drawn.marks || '[]') === markKey()) { P.cart = { ...P.cart, ...art(drawn.cart) }; for (const k in P.cart) if (!(k in drawn.cart) && !OUT.has(k)) delete P.cart[k]; left = [...whyLess(drawn.set.less), ...whyMore(drawn.set.more)] }
   const Q = quote(P.cart), ok = Q.lines.length > 0, added = left.length && drawn.set.more?.length; $('#res').hidden = false; $('#rw').hidden = !ok;
+  const M = made && drawn && added ? overOf(P.cart, drawn.set.more, o.budget) : null, more = ok && !M ? suggest(o, P, Q.total) : {}; P.over = M; P.extra = more; if (drawn) Object.assign(drawn, { over: M, extra: more, budget: o.budget });
   $('#rh').textContent = ok ? aed(Q.total) : 'A little more, please';
-  $('#rp').textContent = ok ? `Approximate, with VAT, for everything in this list. Your budget: ${aed(o.budget)}.${o.level === 2 && !P.missed.length && Q.total < o.budget * .85 ? o.place === 'in' || o.own.how !== 'auto' ? ' That is all this space needs.' : ' There is room in your budget for a pool, a pond or bigger ideas.' : ''}` : 'This budget does not cover the first item yet. Move it up and try again.';
-  $('#rl').innerHTML = ok ? linesHTML(Q) + (P.missed.length ? `<p class="no">Not in this budget: ${P.missed.map(k => (N[k][2] || N[k][0]).toLowerCase()).join(', ')}.</p>` : '') + bareSay(P).map(t => `<p class="no">${t}</p>`).join('') + (P.tight?.length ? `<p class="no">Not in this space: ${P.tight.map(k => ALL[k][0].toLowerCase()).join(', ')}.</p>` : '') + left.map(t => `<p class="no">${t}</p>`).join('') + (added ? '<button type="button" class="nofit" id="plain">Make the picture without them</button>' : '') : '';
+  $('#rp').textContent = ok ? `Approximate, with VAT, for everything in this list. Your budget: ${aed(o.budget)}.${M ? ` ${aed(M.total)} of it is over your budget, marked in orange.` : ''}` : 'This budget does not cover the first item yet. Move it up and try again.';
+  $('#rl').innerHTML = ok ? linesHTML(Q, M) + moreHTML(more, P.cart) + (P.missed.length ? `<p class="no">Not in this budget: ${P.missed.map(k => (N[k][2] || N[k][0]).toLowerCase()).join(', ')}.</p>` : '') + bareSay(P).map(t => `<p class="no">${t}</p>`).join('') + (P.tight?.length ? `<p class="no">Not in this space: ${P.tight.map(k => ALL[k][0].toLowerCase()).join(', ')}.</p>` : '') + left.map(t => `<p class="no">${t}</p>`).join('') + (added ? '<button type="button" class="nofit" id="plain">Make the picture without them</button>' : '') : '';
   $('#rf').textContent = ok ? 'The price follows this list. We confirm it after a visit.' + (o.place === 'in' ? (P.cart['green-wall'] ? ` The leafy wall is up to ${WALL.in} m high.` : '') + ' Each plant comes potted and placed.' : (o.wall ? ` The leafy wall is ${WALL.out} m high.` : '') + (o.start === 'scrap' ? ' Taking out the old garden, waste removal, levelling, and new soil and feed for the lawn and beds are included. Raised walls and lawn sprinklers are not. Concrete slabs, pergolas, sheds, community permits and trees over 8 m are priced at the site visit.' : o.start === 'fresh' ? ' Levelling, and new soil and feed for the lawn and beds, are included. Raised walls and lawn sprinklers are not.' : ' Removing what is there now, raised walls and lawn sprinklers are not included.')) : '';
-  $('#rw').href = wa(`Hello stonenleaf, I pictured my space.\n${o.start ? STARTS[o.start][0] + '. ' : ''}${o.place === 'in' ? 'Indoors' : o.own.how === 'auto' ? 'Suggested design' : `Look: ${o.look}`}. Space: about ${o.size} m². ${LEVELS[o.level][0]}. Budget: ${aed(o.budget)}.\n\n${linesText(Q)}\n\nI will attach my drawing and pictures here.`);
+  $('#rw').href = wa(`Hello stonenleaf, I pictured my space.\n${o.start ? STARTS[o.start][0] + '. ' : ''}${o.place === 'in' ? 'Indoors' : o.own.how === 'auto' ? 'Suggested design' : `Look: ${o.look}`}. Space: about ${o.size} m². ${LEVELS[o.level][0]}. Budget: ${aed(o.budget)}.\n\n${linesText(Q, M)}${moreText(more, P.cart)}\n\nI will attach my drawing and pictures here.`);
   const same = !!drawn && seenAs(drawn.cart, drawn.start) === seenAs(P.cart, o.start) && (drawn.marks || '[]') === markKey(); if (same) drawn.cart = P.cart; $('#rx').hidden = !same; $('#pnow').hidden = !ok; $('#pnow').dataset.go = drawn && !same ? 1 : ''; $('#pnow').innerHTML = `<b>${aed(Q.total)}</b><span>${drawn && !same ? 'Show me the new one' : 'See every line'}</span>`;
   const now = JSON.stringify([o.place, o.start, o.look, P.cart]); $('#show').textContent = drawn && !same ? 'Show me the new one' : 'Show me'; P.key = now; if (window.GROWS && ok) under({ cart: P.cart, place: o.place, size: o.size }); return P;
 }
@@ -586,7 +602,7 @@ const planOf = d => {
   return kept[k] ||= service('plan', { photo: d.set.full, place: d.place, items, size: d.size, ...(d.set.lens ? { lens: d.set.lens } : {}), ...(d.set.cam ? { cam: d.set.cam, high: d.set.high } : {}) }).then(r => asPlaced(r.plan, d.set)).catch(() => null).then(p => { if (p) kept[k].ready = 1; else delete kept[k]; return p });
 };
 // the part that makes the PDF is fetched when it is first needed
-const penReady = () => window.exportDrawing ? null : new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js?v=51'; s.onload = y; s.onerror = n; document.head.append(s) });
+const penReady = () => window.exportDrawing ? null : new Promise((y, n) => { const s = document.createElement('script'); s.src = 'drawing.js?v=52'; s.onload = y; s.onerror = n; document.head.append(s) });
 // the design as a file for the team
 async function sendDrawing(b, d, say = b.nextElementSibling, host) {
   const was = b.textContent, job = planOf(d), kind = !d.set.full ? 'file' : d.set.plans?.[JSON.stringify(art(d.cart))]?.ready ? 'file' : 'plan', end = host ? waiting(host, kind) : waiting(say, kind, true); b.disabled = true; b.textContent = 'Drawing it up'; if (kind === 'plan') say.textContent = 'We draw your plan and add your pictures from dawn to night. ' + (d.place === 'in' ? 'About a minute.' : 'About two minutes.');
@@ -678,7 +694,7 @@ $('#tput').onclick = async e => {
   const b = e.currentTarget, me = photo, at = place(), was = b.textContent; b.disabled = true; $('#tsorry').textContent = ''; b.textContent = 'Turning your photo into a drawing'; const end = waiting(b.parentNode, 'read', true);
   try {
     if (placeJob?.photo !== me || placeJob.at !== at) { placeJob = { photo: me, at, job: service('place', { photo: me, place: at, ...(lensOf ? { lens: lensOf } : {}) }) }; const j = placeJob; j.job.catch(() => { if (placeJob === j) placeJob = null }) }
-    const [space, src] = await Promise.all([placeJob.job, pic(me), window.placer ? 0 : part('drag.js', 51)]); if (photo !== me || place() !== at) return;
+    const [space, src] = await Promise.all([placeJob.job, pic(me), window.placer ? 0 : part('drag.js', 52)]); if (photo !== me || place() !== at) return;
     const cart = tryCart(); placer($('#put'), { picture: src, space, cart, inside: at === 'in', put: putFor(cart)?.list || [], marks, name: id => AREAS.includes(id) && N[id][2] || N[id][0].split(',')[0], amount, placed: id => !POTS[id] && !OUT.has(id) && !/^(drip-fixed|delivery|setup)/.test(id), done: (list, go) => { put = list.length ? { photo: me, at, cam: { found: space.found, h: space.h }, list, doors: space.doors || [] } : null; tryIt(); if (go) $('#tryshow').onclick({ currentTarget: $('#tryshow') }) } });
   } catch (err) { $('#tsorry').textContent = sorry(err) } finally { end(); b.disabled = false; b.textContent = was; tryIt() }
 };
