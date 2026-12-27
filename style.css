@@ -303,3 +303,14 @@ form:not([data-start=keep]) .stays{display:none}
 @media(max-width:760px){.dt dl dt{font-size:min(23px,5.7vw)}.dt dt svg{width:.62em;margin-left:.24em;vertical-align:0}.dt .jgo{margin-top:34px}}
 .jm .go{white-space:nowrap}@media(max-width:760px){.jm .go{padding:19px 6px!important}}
 @media(min-width:761px) and (max-width:1100px) and (orientation:portrait){.dt dl dt{font-size:min(23px,2.4vw)}.dt dt svg{width:.62em;margin-left:.24em;vertical-align:0}}
+/* in a journey the X stands on one line with the way back, its edge on the page margin */
+#dlg:has(.jy) .x{top:10px;right:calc(max(var(--pad),(100% - 1180px)/2) - 16px);background:none}
+/* an open step shows a minus, so the only X on the page is the one that closes it */
+.jst h3 svg path+path{transform-origin:10px 10px;transition:transform .35s var(--ease)}.jst [aria-expanded=true] svg{transform:none}.jst [aria-expanded=true] svg path+path{transform:scaleY(0)}
+@media(min-width:761px) and (max-width:1100px) and (orientation:portrait){.jb{padding-left:0;grid-template-columns:minmax(0,1fr);gap:30px}.ja>p{max-width:none}.jp{gap:18px}}
+/* answers are boxes of one size, in straight columns */
+.jq fieldset>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.jq fieldset button{padding:14px 8px;min-height:54px;line-height:1.2;text-align:center}
+@media(max-width:760px){.jq fieldset>div{grid-template-columns:1fr 1fr}.jq fieldset button{font-size:16px}}
+@media(max-width:760px),(max-width:1100px) and (orientation:portrait){.jm{display:grid;grid-template-columns:1fr 1fr;gap:12px}.jm .go{margin:0;min-width:0}.jm .go:first-child[hidden]+.go{grid-column:1/-1}}
+.jq>h3,.jk>h3{margin-bottom:.5em}.jy footer h3{margin-bottom:.65em}.jr small{min-height:2.7em}@media(max-width:760px){.jq,.jk{padding-top:64px}}
+@media(max-width:350px){.jq fieldset button{font-size:14.5px;padding:14px 4px}}
